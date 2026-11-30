@@ -1,0 +1,27 @@
+name: My System measurement checks
+on:
+  push:
+    paths: ['my-system.html', 'css/my-system.css', 'js/my_system*', 'python/my_system.py', 'firmware/my_system_motor_lab/**', 'data/my-system/**', 'tests/test_my_system*', 'tests/arduino_stub/**', '.github/workflows/my-system-regression.yml']
+  pull_request:
+    paths: ['my-system.html', 'css/my-system.css', 'js/my_system*', 'python/my_system.py', 'firmware/my_system_motor_lab/**', 'data/my-system/**', 'tests/test_my_system*', 'tests/arduino_stub/**', '.github/workflows/my-system-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measurements:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s tests -p test_my_system.py -v
+      - run: node --test tests/test_my_system_serial.mjs
+      - name: Host simulation of Arduino timing and commands (not AVR/hardware)
+        run: |
+          g++ -std=c++17 -Itests/arduino_stub -include tests/arduino_stub/Arduino.h tests/test_my_system_firmware.cpp -o /tmp/my-system-firmware-check
+          /tmp/my-system-firmware-check

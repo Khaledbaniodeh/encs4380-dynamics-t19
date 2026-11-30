@@ -558,7 +558,7 @@ html:not(.motion) .ms-replay{display:none}
     </ul>
     <a class="mhead" href="#my-system">Applied · My system<svg class="arrow" aria-hidden="true"><use href="#arw"/></svg></a>
     <ul class="mgroup">
-     <li><span class="mrow is-soon" data-mod="sys"><b>MS</b>WALL-E’s drive motor<em class="soon" data-mod-status="">In development</em></span></li>
+     <li><a class="mrow" href="my-system.html"><b>MS</b>Motor measurement lab<em class="soon">Preview</em></a></li>
     </ul>
    </div>
   </div>
@@ -888,7 +888,7 @@ html:not(.motion) .ms-replay{display:none}
      <li><b>02</b><h3>Specification</h3><p>The course aims for a damping ratio between 0.6 and 0.8, with the PWM command kept within 0–100%. The page explains the spec we chose and why it matters for the robot.</p></li>
      <li><b>03</b><h3>Design</h3><p>Our final gains, the simulated response and the generated Arduino code.</p></li>
     </ol>
-    <div class="sys-cta"><span class="sys-link is-dev" data-mod="sys"><span data-mod-status="Open My system">My system page · In development</span></span><p>No measured values are shown here until that page publishes them.</p></div>
+    <div class="sys-cta"><a class="sys-link" href="my-system.html">Open motor lab · preview</a><p>Calibrate an encoder, record a USB experiment, or review a saved bench run. Hardware verification remains separate.</p></div>
    </div>
    <figure class="sys-art rv" style="--i:1">
     <div class="ms-stage">
@@ -1020,7 +1020,7 @@ html:not(.motion) .ms-replay{display:none}
   </ol>
   <p class="g-group">Applied · My system</p>
   <ol class="g-path" aria-label="Applied design">
-   <li style="--module-color:#7d5a0e"><span class="g-row is-dev" data-mod="sys"><span class="g-num">MS</span><span><span class="g-name">WALL-E’s drive motor</span><span class="g-desc">Our own plant: a measured K and τ, a chosen specification, the final gains, the simulated response and the Arduino code.</span><span class="status" data-mod-status="">In development</span></span><svg class="arrow" aria-hidden="true"><use href="#arw"/></svg></span></li>
+   <li style="--module-color:#7d5a0e"><a class="g-row" href="my-system.html"><span class="g-num">MS</span><span><span class="g-name">WALL-E’s drive motor</span><span class="g-desc">Our own plant: a measured K and τ, a chosen specification, the final gains, the simulated response and the Arduino code.</span><span class="status">Measurement preview</span></span><svg class="arrow" aria-hidden="true"><use href="#arw"/></svg></a></li>
   </ol>
 
   <div class="g-start"><div><h3>Your first experiment starts here.</h3><p>Open Module 1, choose Step, and change the time constant.</p></div><a class="cta dark" href="module-1.html">Start experimenting<span><svg class="arrow" aria-hidden="true"><use href="#arw"/></svg></span></a></div>
@@ -1733,8 +1733,8 @@ if (hctx && !hraf) heroStill();
      ready: true only for a page that is published on GitHub Pages and
      tested. P1 (pid-playground.html) and P2 (slow-sensor.html) were checked
      live on 20 November 2026, so they are also linked directly in the
-     markup. My system has no published page yet: set the real
-     path and ready: true when each page goes live. Every element marked
+     markup. My System links to a measurement development preview; availability
+     does not mean hardware verification or course completion. Every element marked
      data-mod="<key>" then becomes a link, its data-mod-status label replaces
      "In development", and the Part 2 workbench updates its selector, tag and
      Open button. While a module is not ready, nothing links to it. */
@@ -1743,7 +1743,7 @@ if (hctx && !hraf) heroStill();
     p2:  { ready: true,  href: "slow-sensor.html" },
     p3:  { ready: true,  href: "digital-pid.html" },
     p4:  { ready: true,  href: "pid-tuning.html" },
-    sys: { ready: false, href: "" }
+    sys: { ready: true,  href: "my-system.html" }
   };
   window.DynamicsLabModules = HW2;              // read by the Part 2 workbench
   function all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }

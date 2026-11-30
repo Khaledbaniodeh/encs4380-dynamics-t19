@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2b">
+  <title>My System · Motor Bench · Dynamics Lab</title>
+  <meta name="description" content="Calibrate an encoder, record a motor PWM step over USB, and estimate a first-order model from raw measurements.">
+  <link rel="stylesheet" href="css/my-system.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 30h7V7M11 30c3-16 9-22 21-22"/></svg><span>Dynamics Lab<small>ENCS4380 · TEAM T19</small></span></a>
+  <nav aria-label="Control experiments"><a href="index.html#control">All experiments</a><a href="pid-playground.html">P1</a><a href="slow-sensor.html">P2</a><a href="digital-pid.html">P3</a><a href="pid-tuning.html">P4</a><a href="my-system.html" aria-current="page">My System</a></nav>
+</header>
+<main>
+  <section class="intro">
+    <div><p class="eyebrow">APPLIED CONTROL · MOTOR BENCH</p><h1>Measure your motor.</h1><p class="lead">Turn encoder counts into wheel speed. Record a real PWM step, then see how well a first-order model describes your system.</p><p class="preview-label">Development preview · live hardware verification pending</p></div>
+    <div class="intro-note"><span class="pulse-icon" aria-hidden="true">▁▁▆▆▁▁▆</span><strong>Counts are measured.<br>Speed is calculated.</strong><p>Use your own calibration. No motor speed is assumed.</p></div>
+  </section>
+  <ol class="steps" aria-label="Experiment workflow"><li><a href="#profile">Set up the motor</a></li><li><a href="#calibration">Calibrate the encoder</a></li><li><a href="#measurement">Record a response</a></li><li><a href="#model">Review the model</a></li></ol>
+
+  <section class="connection panel" aria-labelledby="connection-title">
+    <div><h2 id="connection-title">Your bench connection</h2><p id="connection-status" role="status">Not connected. USB is optional when reviewing a saved recording.</p><p class="hint" id="browser-support"></p></div>
+    <div class="connection-actions"><button class="primary" id="connect">Connect Arduino</button><button id="disconnect" disabled>Disconnect</button><button class="stop" id="stop" disabled>Stop motor</button></div>
+  </section>
+  <div class="runtime-note" id="runtime-status" role="status">Loading the Python measurement tools…</div>
+  <button class="text-button" id="retry-python" hidden>Retry loading Python</button>
+
+  <div class="bench-grid">
+    <aside class="setup-stack">
+      <section class="panel" id="profile" aria-labelledby="profile-title">
+        <p class="eyebrow">MOTOR PROFILE</p><h2 id="profile-title">One setup per motor.</h2>
+        <label for="motor-name">Motor / experiment name</label><input id="motor-name" value="My drive motor" maxlength="100">
+        <div class="field-pair"><div><label for="cpr">Counts per output-shaft revolution</label><input id="cpr" type="number" min="0.001" step="any" placeholder="Calibrate or enter a value"></div><div><label for="calibration-source">Value source</label><select id="calibration-source"><option value="unknown">Not specified</option><option value="manual">Manual estimate</option><option value="datasheet">Datasheet + counting mode</option><option value="calibrated">Measured calibration</option></select></div></div>
+        <p class="hint">Our sketch counts <strong>both edges of channel A (CHANGE)</strong>. Enter counts for one complete wheel/output-shaft turn, including gearbox reduction. This is not RPM.</p>
+        <label for="profile-note">Calibration / supply notes</label><textarea id="profile-note" rows="2" maxlength="1200" placeholder="Part number, counting-mode source, motor supply, load…"></textarea>
+        <button id="save-profile">Save profile on this browser</button><p class="hint" id="profile-status" role="status">Raw recordings are saved with Download CSV, not in browser profile storage.</p>
+      </section>
+
+      <section class="panel calibration-panel" id="calibration" aria-labelledby="calibration-title">
+        <p class="eyebrow">ENCODER CALIBRATION</p><h2 id="calibration-title">Give a turn its meaning.</h2>
+        <p>The motor command stays at zero. Mark the wheel, start counting, and turn it gently in one direction by a known number of complete revolutions.</p>
+        <label for="turns">Complete revolutions you will make</label><input id="turns" type="number" value="5" min="1" step="1" max="1000">
+        <div class="button-row"><button id="cal-start" disabled>Start counting</button><button id="cal-finish" disabled>Finish calibration</button></div>
+        <div class="cal-reading"><span>Counts captured</span><strong id="cal-count">0</strong></div>
+        <p class="hint" id="cal-status" role="status">Connect with the supplied sketch to calibrate. The app cannot infer a full revolution from pulses alone.</p>
+        <details><summary>Already know the counts?</summary><p>You can calibrate from an earlier manual test using the same A CHANGE sketch.</p><div class="field-pair"><div><label for="manual-start">Count before</label><input id="manual-start" type="number" min="0" step="1"></div><div><label for="manual-end">Count after</label><input id="manual-end" type="number" min="0" step="1"></div></div><label for="manual-turns">Completed output-shaft revolutions</label><input id="manual-turns" type="number" min="1" step="1" value="1"><button id="manual-calibrate" disabled>Calculate counts per revolution</button></details>
+      </section>
+    </aside>
+
+    <div class="measurement-stack">
+      <section class="panel measure-panel" id="measurement" aria-labelledby="measurement-title">
+        <div class="section-heading"><div><p class="eyebrow">MEASUREMENT</p><h2 id="measurement-title">Watch the response arrive.</h2></div><span class="source-badge" id="data-source">No recording selected</span></div>
+        <div class="experiment-fields"><div><label for="pwm">PWM step (%)</label><input id="pwm" type="number" min="0.4" max="100" step="0.01" value="39.22"></div><div><label for="duration">Run time (seconds)</label><input id="duration" type="number" min="1" max="60" step="1" value="60"></div><div><label for="display-window">Speed display window</label><select id="display-window"><option value="100">100 ms</option><option value="200" selected>200 ms</option><option value="500">500 ms</option></select></div></div>
+        <div class="button-row"><button class="primary" id="start-experiment" disabled>Start experiment</button><button id="download-csv" disabled>Download CSV</button><button id="download-report" disabled>Download model report</button></div>
+        <p class="hint">One second of baseline, the selected PWM step, then one second with the command at zero. PWM is not current limiting. Opening the page never starts the motor.</p>
+        <div class="metric-grid"><div><span>Wheel speed</span><strong id="metric-rpm">—</strong><small>RPM · calculated</small></div><div><span>Raw count A</span><strong id="metric-count">—</strong><small>cumulative counts</small></div><div><span>Applied command</span><strong id="metric-pwm">—</strong><small>% PWM · reported</small></div><div><span>Elapsed</span><strong id="metric-time">—</strong><small>seconds · Arduino clock</small></div></div>
+        <p class="capture-status" id="capture-status" role="status">Record over USB, import a CSV, or open the recorded bench example below.</p>
+        <div class="chart" id="speed-chart" aria-label="Measured wheel speed and fitted first-order response"><p>Speed will appear here after calibration and data arrive.</p></div>
+        <p class="chart-caption">Pale points show individual count-interval speeds. The teal line uses the selected trailing display window. The gold model is fitted to raw interval measurements, not to the smoothed display.</p>
+        <div class="chart small-chart" id="pwm-chart" aria-label="Measured PWM command versus time"></div>
+      </section>
+
+      <section class="panel data-panel" aria-labelledby="recordings-title"><h2 id="recordings-title">Recordings</h2><p>Saved logs work on phones too. Live USB capture needs a browser with Web Serial support on a computer.</p><div class="button-row"><label class="file-button" for="import-file">Import CSV / serial log<input id="import-file" type="file" accept=".csv,.txt,text/plain,text/csv" disabled></label><button id="load-bench" disabled>Open recorded bench run</button></div><label for="recording-select">Selected continuous capture</label><select id="recording-select" disabled><option>No recordings yet</option></select><p class="hint" id="import-status">Mixed logs are split at resets. The latest clean completed run is selected; separate runs are never joined.</p><details><summary>Last raw readings</summary><div class="table-scroll"><table><thead><tr><th>Time (ms)</th><th>PWM (%)</th><th>Count A</th></tr></thead><tbody id="raw-rows"></tbody></table></div></details></section>
+    </div>
+  </div>
+
+  <section class="panel model-panel" id="model" aria-labelledby="model-title"><div class="section-heading"><div><p class="eyebrow">FIRST-ORDER IDENTIFICATION · PYTHON</p><h2 id="model-title">A model you can check.</h2></div><span class="source-badge" id="model-badge">No estimate yet</span></div>
+    <p>We estimate a candidate plant <strong>G(s) = K / (τs + 1)</strong> from the startup response. K uses <strong>RPM per PWM percentage point</strong>; a command of 40 means 40%, not 0.40.</p>
+    <div class="model-controls"><div><label for="fit-window">Startup fitting window (seconds)</label><input id="fit-window" type="number" min="0.5" max="60" step="0.5" value="5"></div><button id="analyse" disabled>Recalculate model</button></div>
+    <div class="model-metrics"><div><span>Plant gain K</span><strong id="model-k">—</strong><small>RPM / PWM percentage point</small></div><div><span>Time constant τ</span><strong id="model-tau">—</strong><small>seconds</small></div><div><span>Fit RMSE</span><strong id="model-rmse">—</strong><small>RPM · selected startup window</small></div><div><span>Fit R²</span><strong id="model-r2">—</strong><small>fit statistic, not a pass certificate</small></div></div>
+    <div id="model-feedback" class="model-feedback" role="status">Select a recording and enter or calibrate counts per revolution.</div><ul id="quality-notes"></ul>
+    <details><summary>How are these values calculated?</summary><p><strong>RPM = Δcounts × 60 / (counts per revolution × Δt in seconds).</strong> The same raw recording can be recalculated after correcting calibration; its Arduino timestamps and counts are preserved.</p><p>The fitted step is <strong>y(t) = y₀ + KΔu(1 − exp(−(t − t₀)/τ))</strong>. Because each count-derived speed is an average over a sampling interval, Python averages the candidate exponential over that same interval. A small bounded search selects τ and computes the corresponding gain by least squares. The fitting code is in <a href="python/my_system.py">python/my_system.py</a>.</p><p>The startup fitting window is explicit. A trailing smoothing window is for display only. Missing baseline, no step, counter resets, incomplete runs, drift, sampling resolution and model mismatch are checked. A good fit still needs review and an independent experiment.</p><p>Next, use the reviewed K and τ in <a href="pid-playground.html">P1</a>, <a href="slow-sensor.html">P2</a> and <a href="digital-pid.html">P3</a> to design the controller. This capture preview does not claim a finished hardware controller or completed My System submission.</p></details>
+  </section>
+
+  <section class="setup-help panel" aria-labelledby="setup-help-title"><div><p class="eyebrow">ONE-TIME ARDUINO SETUP</p><h2 id="setup-help-title">The browser receives raw counts.</h2><p>Upload the supplied measurement sketch once using Arduino IDE, Arduino UNO, and your board's COM port. Close Serial Monitor and Serial Plotter before connecting here: only one program can use the port.</p><a class="button" href="firmware/my_system_motor_lab/my_system_motor_lab.ino" download="my_system_motor_lab.ino">Download Arduino sketch</a><p class="hint">The new sketch is required for live calibration and configurable experiments. Earlier four-column recordings can still be imported.</p></div><div><h3>Matching connections</h3><div class="table-scroll"><table><tbody><tr><th>UNO D9</th><td>L298N ENA · ENA jumper removed</td></tr><tr><th>UNO D7 / D8</th><td>IN1 / IN2</td></tr><tr><th>Encoder A</th><td>UNO D2 · CHANGE counting</td></tr><tr><th>Encoder ground</th><td>Shared ground with UNO and driver</td></tr></tbody></table></div><p class="hint">These are the bench's channel-A connections, not a universal motor pinout. Confirm encoder voltage, motor supply and driver logic configuration separately. Do not infer power-wire functions from colors.</p><p class="hint">The supplied sketch disables output on Stop, at the experiment deadline, and after 3 seconds without the browser heartbeat. Keep this tab visible; hiding it requests a stop. Software stop is not a physical power disconnect.</p></div></section>
+  <footer>Dynamics Lab · Team T19 · My System measurement preview<br>Calculations run locally in Python. No data is uploaded to a server.</footer>
+</main>
+<script src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.js"></script>
+<script type="module" src="js/my_system.js"></script>
+</body>
+</html>

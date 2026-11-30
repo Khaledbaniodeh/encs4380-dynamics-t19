@@ -31,6 +31,32 @@ The same GitHub Pages site now includes a separate **Control** area for controll
 
 Each Control part should be added to this table when its implementation, tracking issue and live page are ready.
 
+## My System: motor measurement preview — 30 November 2026
+
+A separate [My System development preview](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/my-system.html) is linked from the homepage. It adds USB
+capture through Web Serial, an editable motor profile, manual-reference encoder
+calibration, raw-count RPM calculation in Python, recorded/CSV review, and a
+candidate first-order model with explicit units and quality notes. **140 is an
+approximate counts-per-output-revolution calibration, not an assumed RPM.**
+
+Upload the supplied `firmware/my_system_motor_lab/my_system_motor_lab.ino` once
+for live calibration and configurable experiments; earlier four-column serial
+logs remain importable. Use a supported desktop browser with local USB access,
+and close Arduino IDE Serial Monitor before connecting. Phone browsers can
+review saved recordings; live USB is not promised on every phone/browser.
+
+The saved 30 November bench example is actual recorded data, clearly labelled
+as a recording, with its manual-calibration and supply-documentation limitations.
+Its raw counts/timestamps are retained. Calibration, analysis windows and quality
+warnings are included in downloaded model reports.
+
+**Status:** measurement/identification preview, not a completed hardware
+controller or complete My System submission. Independent browser/UNO testing
+is pending. The submitted `v2.0` release at `67c839f` remains unchanged; no old
+module logic, default values or tests are edited for this preview.
+
+See [My System setup, protocol and measurement method](docs/my-system.md).
+
 ## P1: PID Playground
 
 **[Open P1 · PID Playground](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/pid-playground.html)**
