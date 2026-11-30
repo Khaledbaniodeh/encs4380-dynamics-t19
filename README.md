@@ -57,6 +57,13 @@ module logic, default values or tests are edited for this preview.
 
 See [My System setup, protocol and measurement method](docs/my-system.md).
 
+The homepage My System links play the approved motor entrance animation
+(acceleration, illuminated fractures and full-screen light) before opening the
+real measurement page. This is a visual effect only. Reduced motion, paused
+motion and modified/new-tab clicks retain direct navigation. The effect has
+a navigation fallback and resets when returning with the Back button.
+AI assistance: the entrance adapts the user-approved demo with ChatGPT assistance.
+
 ## P1: PID Playground
 
 **[Open P1 · PID Playground](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/pid-playground.html)**
