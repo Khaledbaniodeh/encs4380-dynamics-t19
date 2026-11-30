@@ -57,12 +57,17 @@ module logic, default values or tests are edited for this preview.
 
 See [My System setup, protocol and measurement method](docs/my-system.md).
 
-The homepage My System links play the approved motor entrance animation
-(acceleration, illuminated fractures and full-screen light) before opening the
-real measurement page. This is a visual effect only. Reduced motion, paused
-motion and modified/new-tab clicks retain direct navigation. The effect has
-a navigation fallback and resets when returning with the Back button.
-AI assistance: the entrance adapts the user-approved demo with ChatGPT assistance.
+The homepage's **Open motor lab · preview** button uses the supplied Claude
+`index.html` entrance: a temporary clone of the existing encoder illustration
+moves into focus, accelerates, develops illuminated fractures and fills the
+screen with light before opening the real measurement page. The effect is
+embedded in `index.html`; the earlier separate-canvas entrance is removed.
+This is visual only and sends no hardware commands. Escape cancels; Back
+restores the homepage. Reduced motion uses a short fade, modified/new-tab
+clicks retain ordinary navigation, and a timeout prevents a stalled animation
+from blocking entry. Other My System links open the lab directly.
+AI assistance: Claude supplied the entrance; ChatGPT integrated it while
+preserving the current My System link configuration.
 
 ## P1: PID Playground
 

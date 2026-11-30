@@ -526,8 +526,16 @@ html:not(.motion) .ms-replay{display:none}
 .hdr::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none;background:rgba(6,8,11,.66);-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15);border-bottom:1px solid rgba(255,255,255,.07);transition:opacity .35s var(--ease),background-color .45s var(--ease),border-color .45s var(--ease)}
 .hdr[data-tone=light]::before{background:rgba(239,238,233,.82);border-bottom-color:rgba(21,23,27,.08)}
 .hdr.hdr-solid::before{opacity:1}
+/* Entrance into the motor lab: a temporary overlay, created only after
+   "Open motor lab · preview" is clicked and removed again on Esc or Back */
+.mx,.mx-soft{position:fixed;inset:0;z-index:1000;cursor:progress}
+.mx{overflow:hidden;contain:strict}
+.mx-scrim{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,#211a0d 0%,#0c0a06 50%,#050403 100%)}
+.mx>svg{position:absolute;inset:0;display:block;width:100%;height:100%}
+.mx-fill{position:absolute;inset:0;opacity:0;background:#f3fbfd}
+.mx-soft{opacity:0;background:#f4f7fa;transition:opacity .2s ease-out}
+.mx-soft.on{opacity:1}
 </style>
-<link rel="stylesheet" href="css/my-system-entry.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -889,7 +897,7 @@ html:not(.motion) .ms-replay{display:none}
      <li><b>02</b><h3>Specification</h3><p>The course aims for a damping ratio between 0.6 and 0.8, with the PWM command kept within 0–100%. The page explains the spec we chose and why it matters for the robot.</p></li>
      <li><b>03</b><h3>Design</h3><p>Our final gains, the simulated response and the generated Arduino code.</p></li>
     </ol>
-    <div class="sys-cta"><a class="sys-link" href="my-system.html">Open motor lab · preview</a><p>Calibrate an encoder, record a USB experiment, or review a saved bench run. Hardware verification remains separate.</p></div>
+    <div class="sys-cta"><a class="sys-link" href="my-system.html" data-entrance="motor">Open motor lab · preview</a><p>Calibrate an encoder, record a USB experiment, or review a saved bench run. Hardware verification remains separate.</p></div>
    </div>
    <figure class="sys-art rv" style="--i:1">
     <div class="ms-stage">
@@ -2253,7 +2261,263 @@ if (hctx && !hraf) heroStill();
   idle();
 })();
 </script>
-<script src="js/my_system_entry.js" defer></script>
+<script>
+(function () {
+  "use strict";
+  /* ── Entrance into the motor lab (purely visual) ──────────────────
+     Clicking "Open motor lab · preview" plays a short transition, about
+     1.8 s, on a temporary copy of the My system illustration in a fixed
+     overlay. The copy comes into focus; its slot markings accelerate with
+     motion blur and a slight vibration while an inner glow rises; fine
+     cracks of light open across the housing; then white-cyan light expands
+     from inside until it fills the screen, and my-system.html opens at that
+     moment. The page's own illustration and its animation are untouched
+     until the click. This only draws on screen: it never connects to an
+     Arduino, a serial port or a motor.
+     Ordinary link behaviour is kept for modified or middle clicks, other
+     targets and when script is unavailable. Reduced motion: a 0.2 s fade.
+     If anything fails or stalls, navigation still happens. Esc cancels, and
+     returning with Back removes the overlay. */
+  var link = document.querySelector('a[data-entrance="motor"]'), src = document.getElementById("ms-svg");
+  if (!link || !src || !window.requestAnimationFrame || !document.createElementNS) return;
+  var root = document.documentElement, NS = "http://www.w3.org/2000/svg";
+  var reduce = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  var TOTAL = 1.84, busy = false, gone = false, layer = null, raf = 0, timers = [], hid = null, pre = false;
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function sm(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  function io(x) { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2; }
+  function el(name, attrs, parent) { var n = document.createElementNS(NS, name), k; for (k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function rng(seed) { return function () { seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* ── leaving, cancelling and coming back ────────────────────── */
+  function go(href) {                                    // navigate exactly once
+    if (gone) return;
+    gone = true;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var cover = layer && layer.querySelector ? layer.querySelector(".mx-fill") : null;
+    if (cover) cover.style.opacity = "1";                // even after a stall, leave on a fully covered screen
+    try { window.location.assign(href); } catch (err) { window.location.href = href; }
+    later(function () { cleanup(true); }, 8000);         // navigation was stopped: never leave the screen covered
+  }
+  function cleanup(fade) {
+    timers.forEach(clearTimeout); timers = [];
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    document.removeEventListener("keydown", onKey, true);
+    if (hid) { hid.style.visibility = ""; hid = null; }
+    var l = layer;
+    layer = null; busy = gone = false;
+    if (!l) return;
+    function drop() { if (l.parentNode) l.parentNode.removeChild(l); }
+    if (fade && l.animate) { l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-out", fill: "forwards" }); setTimeout(drop, 240); }
+    else drop();
+  }
+  function onKey(e) { if (e.key === "Escape" || e.key === "Esc") cleanup(true); }
+  window.addEventListener("pageshow", function (e) { if (e.persisted || busy) cleanup(false); });
+  function prefetch() {
+    if (pre || !/^https?:$/.test(location.protocol)) return;
+    pre = true;
+    try { var l = document.createElement("link"); l.rel = "prefetch"; l.href = link.href; document.head.appendChild(l); } catch (err) { /* optional */ }
+  }
+  link.addEventListener("pointerenter", prefetch);
+  link.addEventListener("focus", prefetch);
+
+  link.addEventListener("click", function (e) {
+    if (busy) { e.preventDefault(); return; }             // one transition, one navigation
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if ((link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    var href = link.href;
+    e.preventDefault();
+    busy = true; gone = false;
+    later(function () { go(href); }, TOTAL * 1000 + 900);   // a stalled or hidden page still navigates
+    document.addEventListener("keydown", onKey, true);
+    try {
+      prefetch();
+      if (reduce.matches || !root.classList.contains("motion")) soft(href); else cinema(href);
+    } catch (err) { go(href); }
+  });
+
+  /* ── reduced motion: a very short, gentle fade ──────────────── */
+  function soft(href) {
+    var d = document.createElement("div");
+    d.className = "mx-soft"; d.setAttribute("aria-hidden", "true");
+    document.body.appendChild(d); layer = d;
+    d.getBoundingClientRect();                            // start the fade from transparent
+    d.classList.add("on");
+    later(function () { go(href); }, 200);
+  }
+
+  /* ── the cinematic entrance ─────────────────────────────────── */
+  function cinema(href) {
+    var W = root.clientWidth, H = root.clientHeight, rect = src.getBoundingClientRect(), i, j, s, q;
+    if (!rect.width || !W || !H) { go(href); return; }
+    /* screen mapping: the copy starts exactly over the page's illustration
+       (k px per SVG unit, wheel centre at c0) and ends with the wheel centred */
+    var k0 = rect.width / 560, k1 = Math.min(W, H) * 0.62 / 240;
+    var c0x = rect.left + 150 * k0, c0y = clamp(rect.top + 214 * k0, -0.35 * H, 1.35 * H);
+
+    var box = document.createElement("div"), scrim = document.createElement("div"), fill = document.createElement("div");
+    box.className = "mx"; box.setAttribute("aria-hidden", "true");
+    scrim.className = "mx-scrim"; fill.className = "mx-fill";
+    var svg = src.cloneNode(true), map = {};
+    svg.removeAttribute("id"); svg.removeAttribute("role"); svg.removeAttribute("aria-label");
+    svg.setAttribute("focusable", "false"); svg.setAttribute("preserveAspectRatio", "none");
+    /* the copy gets its own ids, so it never borrows the page's clip path or gradients */
+    each(svg.querySelectorAll("[id]"), function (n) { map[n.id] = "mx-" + n.id; n.id = map[n.id]; });
+    each(svg.querySelectorAll("*"), function (n) {
+      ["fill", "stroke", "clip-path", "filter", "mask", "href"].forEach(function (a) {
+        var v = n.getAttribute(a);
+        if (v && v.indexOf("#") >= 0) n.setAttribute(a, v.replace(/#([\w-]+)/g, function (m, id) { return map[id] ? "#" + map[id] : m; }));
+      });
+    });
+    var wheel = svg.querySelector("#mx-ms-wheel"), defs = svg.querySelector("defs") || el("defs", {}, svg);
+    if (!wheel) { go(href); return; }
+    var motorG = wheel.parentNode, tyre = motorG.querySelector('circle[r="112"]');
+    var m = /rotate\(\s*(-?[\d.]+)/.exec(wheel.getAttribute("transform") || ""), a0 = m ? +m[1] : 0;
+
+    /* the motor (tyre, disc, slot markings, hub, read head) stays; plots, labels and background fade */
+    function motor(n) { return n === wheel || (n.tagName === "circle" && n.getAttribute("cx") === "150" && n.getAttribute("cy") === "214") || (n.tagName === "rect" && n.getAttribute("x") === "139"); }
+    var fades = [];
+    function fadeOut(n, late) { var o = n.getAttribute("opacity"); fades.push({ n: n, o: o === null ? 1 : +o, late: late }); }
+    each(svg.children, function (n) {
+      if (n.tagName === "defs" || n === motorG) return;
+      if (n.tagName === "rect" && !n.getAttribute("x")) fadeOut(n, true); else if (!motor(n)) fadeOut(n, false);
+    });
+    each(motorG.children, function (n) { if (!motor(n)) fadeOut(n, false); });
+
+    /* light: gradients, inner glow, motion blur, cracks, rays and the final burst */
+    function grad(id, attrs, stops) {
+      var g = el("radialGradient", attrs, defs); g.setAttribute("id", id);
+      stops.forEach(function (x) { el("stop", { offset: x[0], "stop-color": x[1], "stop-opacity": x[2] }, g); });
+    }
+    grad("mx-warm", { gradientUnits: "userSpaceOnUse", cx: 150, cy: 214, r: 130 }, [[0, "#ffeec9", 0.95], [0.45, "#f2c260", 0.42], [1, "#f2c260", 0]]);
+    grad("mx-core", { gradientUnits: "userSpaceOnUse", cx: 150, cy: 214, r: 120 }, [[0, "#ffffff", 1], [0.3, "#f0fdff", 0.9], [0.65, "#8feeff", 0.4], [1, "#6fdcff", 0]]);
+    grad("mx-ray", { gradientUnits: "userSpaceOnUse", cx: 150, cy: 214, r: 330 }, [[0.3, "#ffffff", 0.9], [0.5, "#e9fcff", 0.4], [1, "#c9f5ff", 0]]);
+    grad("mx-leak", {}, [[0, "#ffffff", 1], [0.4, "#dffbff", 0.7], [1, "#8fe9ff", 0]]);
+    grad("mx-burst", {}, [[0, "#ffffff", 1], [0.5, "#f6fdff", 1], [0.7, "#d9f8ff", 0.95], [0.86, "#a6efff", 0.55], [1, "#8fe9ff", 0]]);
+
+    var warm = el("circle", { cx: 150, cy: 214, r: 60, fill: "url(#mx-warm)", stroke: "none", opacity: 0 });
+    var core = el("circle", { cx: 150, cy: 214, r: 28, fill: "url(#mx-core)", stroke: "none", opacity: 0 });
+    motorG.insertBefore(core, motorG.firstChild); motorG.insertBefore(warm, core);   // inside the motor, behind the housing
+    var ghosts = [], NG = 6, after = wheel.nextSibling;
+    for (i = 0; i < NG; i++) { var gh = wheel.cloneNode(true); gh.removeAttribute("id"); gh.setAttribute("opacity", "0"); motorG.insertBefore(gh, after); ghosts.push(gh); }
+    var ring = el("circle", { cx: 150, cy: 214, r: 71, fill: "none", stroke: "#fff1d6", "stroke-width": 18, opacity: 0 });
+    motorG.insertBefore(ring, after);
+
+    /* fine cracks from the hub out through the disc and housing (fixed seed: the same every time) */
+    var R = rng(4380), cracks = [], tips = [], N = 7, SEG = 5, order = [0, 3, 6, 2, 5, 1, 4];
+    function P(r, a) { return [150 + r * Math.cos(a), 214 + r * Math.sin(a)]; }
+    function D(p) { return "M" + p.map(function (x) { return x[0].toFixed(1) + " " + x[1].toFixed(1); }).join("L"); }
+    for (i = 0; i < N; i++) {                             // straight runs with small kinks, like fractured metal
+      var a = (i + 0.25 + R() * 0.5) / N * 2 * Math.PI, rr = 24, pts = [P(rr, a)], rEnd = 112 + R() * 12, T = 0.86 + order[i] * 0.05;
+      for (s = 1; s <= SEG; s++) {
+        rr = s === SEG ? rEnd : 24 + (rEnd - 24) * (s / SEG) * (0.94 + R() * 0.12);
+        a += (R() - 0.5) * (R() < 0.3 ? 0.3 : 0.1); pts.push(P(rr, a));
+        if (s === 2 && R() < 0.5) {                       // one finer branch
+          var b = a + (R() < 0.5 ? -1 : 1) * (0.35 + R() * 0.25), br = rr, bp = [P(rr, a)];
+          for (q = 0; q < 2; q++) { br += 11 + R() * 8; b += (R() - 0.5) * 0.15; bp.push(P(br, b)); }
+          cracks.push({ d: D(bp), t0: T + 0.22 * s / SEG, dur: 0.12, w: 0.65 });
+        }
+      }
+      cracks.push({ d: D(pts), t0: T, dur: 0.22, w: 1 });
+      tips.push({ p: pts[SEG], r: rEnd, a: Math.atan2(pts[SEG][1] - 214, pts[SEG][0] - 150), t0: T + 0.22 });
+    }
+    for (i = 0; i < 3; i++) {                             // hairlines running around the housing
+      var a2 = (i / 3 + 0.08 + R() * 0.1) * 2 * Math.PI, hp = [];
+      for (q = 0; q < 4; q++) hp.push(P(105 + (R() - 0.5) * 3, a2 + q * 0.09));
+      cracks.push({ d: D(hp), t0: 1.06 + i * 0.05, dur: 0.14, w: 0.55 });
+    }
+    var rays = el("g", { fill: "url(#mx-ray)" }, svg);
+    var crackG = el("g", { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+    var leaks = el("g", {}, svg);
+    cracks.forEach(function (c) {
+      c.glow = el("path", { d: c.d, stroke: "#c9f5ff", "stroke-opacity": 0, "stroke-width": 2.4 }, crackG);
+      c.core = el("path", { d: c.d, stroke: "#fffdf6", "stroke-width": 0.7, opacity: 0 }, crackG);
+    });
+    tips.forEach(function (tp) {
+      tp.ray = el("path", { opacity: 0 }, rays);
+      tp.leak = el("circle", { cx: tp.p[0].toFixed(1), cy: tp.p[1].toFixed(1), r: 8, fill: "url(#mx-leak)", opacity: 0 }, leaks);
+    });
+    var burst = el("circle", { cx: 150, cy: 214, r: 0, fill: "url(#mx-burst)", opacity: 0 }, svg);
+
+    box.appendChild(scrim); box.appendChild(svg); box.appendChild(fill);
+    document.body.appendChild(box); layer = box;
+    cracks.forEach(function (c) {
+      c.len = c.core.getTotalLength ? c.core.getTotalLength() : 160;
+      var da = c.len.toFixed(1) + " " + (c.len + 2).toFixed(1);
+      c.core.setAttribute("stroke-dasharray", da); c.glow.setAttribute("stroke-dasharray", da);
+    });
+    hid = src.parentNode && src.parentNode.classList.contains("ms-stage") ? src.parentNode : src;
+    hid.style.visibility = "hidden";                      // the illustration lifts off the page
+
+    /* ── one function of time draws every frame ── */
+    function omega(t) { return 90 + 5400 * Math.pow(Math.min(t, 1.45) / 1.45, 3); }     // degrees per second
+    function spin(t) { var p = Math.min(t, 1.45) / 1.45; return a0 + 90 * t + 5400 * 1.45 * Math.pow(p, 4) / 4 + (t > 1.45 ? 5400 * (t - 1.45) : 0); }
+    function kAt(t) { return k0 * Math.pow(k1 / k0, io(t / 0.5)) * (1 + 0.04 * sm((t - 0.8) / 0.65)) * (1 + 0.3 * Math.pow(clamp((t - 1.4) / 0.44, 0, 1), 2)); }
+    var kEnd = kAt(TOTAL), rCover = (Math.sqrt(W * W + H * H) / 2 + 4) / kEnd / 0.5 * 1.08;
+    function render(t) {
+      var f = io(t / 0.5), k = kAt(t), cx = c0x + (W / 2 - c0x) * f, cy = c0y + (H / 2 - c0y) * f;
+      var A = 1.7 * sm((t - 0.45) / 0.8) + 0.9 * sm((t - 1.1) / 0.3);          // vibration, screen pixels
+      cx += A * (0.6 * Math.sin(144 * t) + 0.4 * Math.sin(232 * t + 1.3));
+      cy += A * (0.6 * Math.sin(182 * t + 0.7) + 0.4 * Math.sin(257 * t + 2.1));
+      svg.setAttribute("viewBox", (150 - cx / k).toFixed(2) + " " + (214 - cy / k).toFixed(2) + " " + (W / k).toFixed(2) + " " + (H / k).toFixed(2));
+      scrim.style.opacity = (0.97 * sm(t / 0.35)).toFixed(3);
+      var qq = 1 - sm(t / 0.28), qb = 1 - sm((t - 0.05) / 0.35);
+      fades.forEach(function (x) { var v = x.o * (x.late ? qb : qq); x.n.setAttribute("opacity", v.toFixed(3)); x.n.style.display = v > 0 ? "" : "none"; });
+
+      var w = omega(t), bl = clamp((w - 300) / 1600, 0, 1), spread = Math.min(w / 60, 15), ang = spin(t);
+      wheel.setAttribute("transform", "rotate(" + (ang % 360).toFixed(2) + " 150 214)");
+      wheel.setAttribute("opacity", (1 - 0.55 * bl).toFixed(3));
+      for (j = 0; j < NG; j++) {
+        ghosts[j].setAttribute("transform", "rotate(" + ((ang - spread * (j + 1) / NG) % 360).toFixed(2) + " 150 214)");
+        ghosts[j].setAttribute("opacity", (bl * 0.5 * (1 - j / NG)).toFixed(3));
+      }
+      ring.setAttribute("opacity", (0.42 * clamp((w - 1100) / 2600, 0, 1)).toFixed(3));
+
+      var g1 = sm((t - 0.3) / 0.75), g2 = sm((t - 0.7) / 0.65), open = sm((t - 1.22) / 0.26);
+      warm.setAttribute("opacity", (0.85 * g1).toFixed(3)); warm.setAttribute("r", (60 + 60 * g1).toFixed(1));
+      core.setAttribute("opacity", g2.toFixed(3)); core.setAttribute("r", (28 + 78 * g2 + 20 * open).toFixed(1));
+      if (tyre) tyre.setAttribute("stroke-opacity", (0.14 + 0.22 * g1).toFixed(3));
+
+      cracks.forEach(function (c) {
+        var p = clamp((t - c.t0) / c.dur, 0, 1), off = (c.len * (1 - p)).toFixed(1);
+        c.core.setAttribute("stroke-dashoffset", off); c.glow.setAttribute("stroke-dashoffset", off);
+        c.core.setAttribute("opacity", p > 0 ? "1" : "0");
+        c.core.setAttribute("stroke-width", (c.w * (0.7 + 1.2 * open)).toFixed(2));
+        c.glow.setAttribute("stroke-width", (c.w * (2.4 + 4.6 * open)).toFixed(2));
+        c.glow.setAttribute("stroke-opacity", (p > 0 ? 0.22 + 0.22 * open : 0).toFixed(3));
+      });
+      tips.forEach(function (tp) {                         // light escaping where each crack reaches the rim
+        var h = 0.008 + 0.016 * open, e1 = P(330, tp.a - h), e2 = P(330, tp.a + h), s0 = P(tp.r - 6, tp.a);
+        tp.leak.setAttribute("opacity", (sm((t - tp.t0) / 0.22) * (0.45 + 0.4 * open)).toFixed(3));
+        tp.leak.setAttribute("r", (6 + 7 * open).toFixed(1));
+        tp.ray.setAttribute("d", "M" + s0[0].toFixed(1) + " " + s0[1].toFixed(1) + "L" + e1[0].toFixed(1) + " " + e1[1].toFixed(1) + "L" + e2[0].toFixed(1) + " " + e2[1].toFixed(1) + "Z");
+        tp.ray.setAttribute("opacity", (0.5 * sm((t - tp.t0 - 0.05) / 0.3) * (0.4 + 0.6 * open)).toFixed(3));
+      });
+
+      var u = clamp((t - 1.4) / 0.42, 0, 1);               // release: light expands from inside the motor
+      burst.setAttribute("r", (u > 0 ? 16 + (rCover - 16) * Math.pow(u, 2.1) : 0).toFixed(1));
+      burst.setAttribute("opacity", u > 0 ? "1" : "0");
+      fill.style.opacity = sm((t - 1.7) / 0.13).toFixed(3);
+    }
+    var start = 0;
+    function frame(now) {
+      raf = 0;
+      try {
+        if (!start) start = now;
+        var t = (now - start) / 1000;
+        render(Math.min(t, TOTAL));
+        if (t >= TOTAL) { go(href); return; }             // the screen is fully covered: open the motor lab
+        raf = requestAnimationFrame(frame);
+      } catch (err) { go(href); }
+    }
+    render(0);
+    raf = requestAnimationFrame(frame);
+  }
+})();
+</script>
 </body>
 </html>
 
