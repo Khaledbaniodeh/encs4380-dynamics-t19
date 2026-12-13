@@ -41,6 +41,11 @@ palette. The homepage itself and completed HW1/P1–P4 files are unchanged.
   same session. Percentages remain explicit: 127 is 49.8%, not 127 RPM.
 - **Hold RPM:** an experimental PI speed loop runs on the UNO every 100 ms,
   with a configurable duty cap, conditional anti-windup and target changes.
+- **Automatic motor test:** choose 2–8 increasing duty levels (default 65, 95,
+  127), seconds per level and a cap. V3 streams the real command/counts while
+  the browser advances only acknowledged levels using device timestamps.
+  Compare last-window mean RPM, review window agreement, and download summary
+  CSV/test JSON or the original raw recording. A tested mean is not rated max RPM.
 - **Measurements:** manual-reference encoder calibration, raw counts/time,
   Python RPM calculation, fixed open-loop step capture, first-order K/τ fit,
   CSV export/import and model JSON reports remain available.

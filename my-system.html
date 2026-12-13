@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101c2b">
   <title>My System · Motor Control · Dynamics Lab</title>
   <meta name="description" content="Calibrate an encoder, record a motor PWM step over USB, and estimate a first-order model from raw measurements.">
-  <link rel="stylesheet" href="css/my-system.css">
+  <link rel="stylesheet" href="css/my-system.css?v=4">
 </head>
 <body>
 <a class="skip-link" href="#motor-control">Skip to motor controls</a>
@@ -22,7 +22,7 @@
       <div class="hero-telemetry"><span id="hero-state">WAITING FOR YOUR MOTOR</span><strong id="hero-rpm">— <small>RPM</small></strong><span>Measured feedback, never an assumed speed</span></div>
     </div>
   </section>
-  <nav class="bench-nav" aria-label="Motor bench sections"><a href="#motor-control">Motor control</a><a href="#profile">Motor profile</a><a href="#calibration">Calibration</a><a href="#measurement">Step experiment</a><a href="#model">Plant model</a></nav>
+  <nav class="bench-nav" aria-label="Motor bench sections"><a href="#motor-control">Motor control</a><a href="#motor-test">Automatic test</a><a href="#profile">Motor profile</a><a href="#calibration">Calibration</a><a href="#measurement">Step experiment</a><a href="#model">Plant model</a></nav>
 
   <section class="connection panel" aria-labelledby="connection-title">
     <div><h2 id="connection-title">Your bench connection</h2><p id="connection-status" role="status">Not connected. USB is optional when reviewing a saved recording.</p><p class="hint" id="browser-support"></p></div>
@@ -47,6 +47,20 @@
       <div class="control-readout"><div class="dial" id="speed-dial"><span>WHEEL SPEED</span><strong id="control-rpm">—</strong><span>RPM · calculated from raw counts</span></div><div class="control-stats"><div><span>Applied PWM</span><strong id="control-duty">—</strong><small>0–255 · device report</small></div><div><span>Target error</span><strong id="control-error">—</strong><small>RPM · target − measured</small></div></div><p class="hint" id="control-feedback">Live feedback appears only after you start a session. The wheel illustration follows measured speed during capture.</p><a href="#measurement">View the response &amp; download recording</a></div>
     </div>
     <p class="control-footnote">One direction · no start on connect · Stop and a session deadline · output disabled after 3 seconds without a heartbeat. PI runs on the UNO, not in browser timing. Duty limits do not limit motor current.</p>
+  </section>
+
+  <section class="panel sweep-panel" id="motor-test" aria-labelledby="sweep-title">
+    <div class="section-heading"><div><p class="eyebrow">AUTOMATIC MOTOR TEST</p><h2 id="sweep-title">A map of your motor.</h2></div><span class="source-badge" id="sweep-badge">No test selected</span></div>
+    <p>Choose the drive levels. We change PWM, record encoder counts, and compare the measured speeds. Use the same supply and load throughout.</p>
+    <div class="sweep-fields"><div><label for="sweep-levels">PWM levels · 0–255 scale</label><input id="sweep-levels" value="65, 95, 127" inputmode="text" maxlength="60"><p class="hint">2–8 increasing levels, separated by commas.</p></div><div><label for="sweep-dwell">Seconds per level</label><input id="sweep-dwell" type="number" min="4" max="12" step="1" value="6"></div><div><label for="sweep-cap">Test PWM cap</label><input id="sweep-cap" type="number" min="1" max="255" step="1" value="127"></div></div>
+    <p class="hint" id="sweep-plan">One-second baseline, each selected level, then one second at zero. The UNO also enforces a session deadline.</p>
+    <div class="button-row"><button class="primary" id="start-sweep" disabled>Start motor test</button><button class="stop" id="stop-sweep" disabled>Stop test</button><button id="download-sweep" disabled>Download results CSV</button><button id="download-sweep-report" disabled>Download test report</button></div>
+    <p class="capture-status" id="sweep-status" role="status">Connect V3 and calibrate your motor first. Existing V3 firmware supports this test; no sketch update is needed.</p>
+    <div class="sweep-metrics"><div><span>Highest measured mean</span><strong id="sweep-highest">—</strong><small>RPM · among completed tested levels</small></div><div><span>Lowest tested duty with motion</span><strong id="sweep-lowest">—</strong><small>0–255 · not a breakaway threshold</small></div><div><span>Completed levels</span><strong id="sweep-completed">—</strong><small>Individual windows still need review</small></div></div>
+    <div class="chart sweep-chart" id="sweep-chart" aria-label="Measured mean wheel speed versus tested PWM duty"><p>Measured points appear after the test. No speed is assumed.</p></div>
+    <div class="table-scroll"><table class="sweep-table"><thead><tr><th>PWM / 255</th><th>Duty %</th><th>Mean RPM</th><th>Window drift</th><th>Review</th></tr></thead><tbody id="sweep-rows"><tr><td colspan="5">No results yet.</td></tr></tbody></table></div>
+    <p class="hint" id="sweep-result-note">Means use the last two seconds at each level. Window agreement compares two consecutive end windows; a smooth plot alone does not prove stable speed.</p>
+    <p class="control-footnote">Results describe this motor under the tested supply, load and PWM levels. They do not establish its manufacturer-rated or absolute maximum RPM. The sweep is open-loop; controller design still uses a separate fixed-step model.</p>
   </section>
 
   <div class="bench-grid">
@@ -101,7 +115,7 @@
 </main>
 <script src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.js"></script>
-<script type="module" src="js/my_system.js"></script>
+<script type="module" src="js/my_system.js?v=4"></script>
 </body>
 </html>
 

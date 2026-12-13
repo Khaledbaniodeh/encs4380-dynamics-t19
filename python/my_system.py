@@ -288,3 +288,91 @@ def suggest_pi(gain_percent, tau, response_time=None):
 def suggest_pi_json(payload):
     p = json.loads(payload)
     return json.dumps(suggest_pi(p['K'], p['tau'], p.get('response_time')), allow_nan=False)
+
+def summarize_sweep(rows, counts_per_rev, segments, complete=False):
+    """Compare measured end-window means; never infer a manufacturer rating.
+
+    Each mean is total counts / total elapsed time in valid intervals of the
+    actual reported PWM segment. Agreement compares the last two 2 s windows,
+    with tolerance max(5 RPM, 5% of the final mean). This is a screening rule,
+    not proof of a perfectly stationary speed or an independent accuracy check.
+    """
+    cpr = positive(counts_per_rev, 'Counts per revolution')
+    validate_rows(rows)
+    if not isinstance(segments, list) or len(segments) > 8:
+        raise ValueError('Expected at most eight motor-test segments.')
+    results = []
+    for segment in segments:
+        if not isinstance(segment, dict):
+            raise ValueError('Invalid motor-test segment.')
+        duty = segment.get('duty')
+        if not isinstance(duty, int) or isinstance(duty, bool) or not 1 <= duty <= 255:
+            raise ValueError('Invalid tested PWM duty.')
+        start, end = segment.get('start_ms'), segment.get('end_ms')
+        expected = duty * 100 / 255
+        if start is not None and (not isinstance(start, (int, float)) or not math.isfinite(start) or start < 0):
+            raise ValueError('Invalid test segment start.')
+        if end is not None and (start is None or not isinstance(end, (int, float)) or not math.isfinite(end) or end < start):
+            raise ValueError('Invalid test segment end.')
+
+        def window(a, b):
+            if start is None or end is None:
+                return None
+            pairs = [(x, y) for x, y in zip(rows, rows[1:])
+                     if x[0] >= max(start, a) and y[0] <= min(end, b)
+                     and abs(x[1] - expected) < .02 and abs(y[1] - expected) < .02]
+            if len(pairs) < 5:
+                return None
+            gaps = [y[0] - x[0] for x, y in pairs]
+            span = sum(gaps)
+            if span < 500:
+                return None
+            count = sum(y[2] - x[2] for x, y in pairs)
+            return {'rpm': count * 60000 / (cpr * span), 'counts': count,
+                    'span_ms': span, 'samples': len(pairs), 'max_gap_ms': max(gaps)}
+
+        final = window(end - 2000, end) if end is not None else None
+        previous = window(end - 4000, end - 2000) if end is not None else None
+        done = bool(segment.get('duration_met') and segment.get('acknowledged') and
+                    start is not None and end is not None and end - start >= 4000)
+        tolerance = max(5.0, abs(final['rpm']) * .05) if final else None
+        drift = final['rpm'] - previous['rpm'] if final and previous else None
+        adequate = bool(final and previous and final['span_ms'] >= 1500 and previous['span_ms'] >= 1500
+                        and final['max_gap_ms'] <= 100 and previous['max_gap_ms'] <= 100)
+        agreement = bool(done and adequate and abs(drift) <= tolerance)
+        if not done:
+            label = 'Partial level'
+        elif not adequate:
+            label = 'Insufficient or delayed samples'
+        elif agreement:
+            label = 'Window agreement'
+        else:
+            label = 'Still changing / review'
+        results.append({'pwm_byte': duty, 'pwm_percent': expected,
+                        'start_ms': start, 'end_ms': end, 'completed': done,
+                        'mean_rpm': final['rpm'] if final else None,
+                        'previous_mean_rpm': previous['rpm'] if previous else None,
+                        'drift_rpm': drift, 'tolerance_rpm': tolerance,
+                        'window_agreement': agreement, 'status': label,
+                        'window_span_ms': final['span_ms'] if final else 0,
+                        'samples': final['samples'] if final else 0,
+                        'motion_detected': bool(final and final['counts'] >= 2)})
+    valid = [r for r in results if r['completed'] and r['mean_rpm'] is not None]
+    moving = [r['pwm_byte'] for r in valid if r['motion_detected']]
+    warnings = []
+    if not complete:
+        warnings.append('The planned test is incomplete; completed levels can still be reviewed individually.')
+    if any(not r['window_agreement'] for r in results):
+        warnings.append('Review levels without window agreement before treating their means as steady speeds.')
+    warnings.append('Highest mean is only among tested levels under this supply/load; it is not a rated or absolute maximum RPM.')
+    warnings.append('Lowest duty with detected motion is not a measured breakaway threshold; later levels start from an already moving motor.')
+    return {'levels': results, 'highest_mean_rpm': max((r['mean_rpm'] for r in valid), default=None),
+            'lowest_tested_duty_with_motion': min(moving, default=None),
+            'completed_levels': len(valid), 'window_seconds': 2,
+            'agreement_rule': 'Last two 2 s windows differ by at most max(5 RPM, 5% of final mean), with adequate samples.',
+            'warnings': warnings}
+
+
+def sweep_json(payload):
+    p = json.loads(payload)
+    return json.dumps(summarize_sweep(p['rows'], p['cpr'], p['segments'], p.get('complete', False)), allow_nan=False)

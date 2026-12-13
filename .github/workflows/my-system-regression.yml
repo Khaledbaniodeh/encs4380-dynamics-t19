@@ -19,8 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m unittest discover -s tests -p test_my_system.py -v
-      - run: node --test tests/test_my_system_serial.mjs tests/test_my_system_control.mjs
+      - run: python -m unittest discover -s tests -p 'test_my_system*.py' -v
+      - run: node --test tests/test_my_system*.mjs
       - name: Host simulation of Arduino timing and commands (not AVR/hardware)
         run: |
           g++ -std=c++17 -Itests/arduino_stub -include tests/arduino_stub/Arduino.h tests/test_my_system_firmware.cpp -o /tmp/my-system-firmware-check

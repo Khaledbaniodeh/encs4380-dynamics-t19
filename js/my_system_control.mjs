@@ -1,3 +1,4 @@
+import { sweepMetadata } from './my_system_sweep.mjs?v=4';
 // Validation and telemetry only. The speed loop lives on the UNO.
 export function numberIn(value, min, max, name, whole = false) {
   if (String(value).trim() === '') throw Error(name + ' is required.');
@@ -37,7 +38,7 @@ export function controlCommands(settings) {
 export function readControlMetadata(value) {
   if (value == null) return null;
   if (typeof value !== 'object') throw Error('Invalid control-session metadata.');
-  const settings = controlSettings(value, value.mode);
+  const settings = value.mode === 'sweep' ? sweepMetadata(value) : controlSettings(value, value.mode);
   if (!Array.isArray(value.telemetry) || value.telemetry.length > 1000) throw Error('Invalid control telemetry.');
   let last = -1;
   const telemetry = value.telemetry.map(point => {

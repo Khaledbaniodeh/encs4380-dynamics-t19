@@ -43,6 +43,63 @@ the page explains that the requested speed may not be reachable.
 The browser does not invent a maximum motor RPM. The 0–5000 target input range
 is a software input bound, not a hardware rating or a promise of reachability.
 
+## Automatic motor test — added 14 December 2026
+
+The additional panel uses **existing V3** commands; firmware is unchanged and
+no new upload is needed for an already connected V3 board. Calibrate first,
+choose 2–8 strictly increasing raw duty levels within the test cap, and set
+4–12 whole seconds per level. Defaults are 65, 95, 127 with six seconds each.
+The complete planned measurement is approximately 20 seconds; the UNO's hard
+session deadline is 22 seconds. Plans above 60 seconds including a two-second
+transition allowance are rejected. A 0–255 input range is not an electrical rating.
+
+The browser configures duty zero and the bounded duration with acknowledgements,
+then explicitly starts a Manual session. It records a one-second zero baseline,
+commands each level, and measures dwell time from the first matching PWM row
+reported by the UNO. The next level cannot advance until the command is
+acknowledged. After the final level, duty zero is acknowledged and a one-second
+zero-command tail is recorded. Completion requires the explicit Stop marker;
+an early MCU deadline, user stop, missing acknowledgement, missing encoder
+motion, reset or connection loss leaves the test partial. Stop cancels the
+scheduler, so delayed acknowledgements cannot launch future levels.
+
+Scheduling runs in the browser; the control/stop/deadline/heartbeat behaviour
+remains on the UNO. Tab hiding requests Stop. Nothing starts on field edits,
+import or reconnect, and tests never auto-resume. Delayed browser processing
+can extend stages, but cannot bypass the MCU deadline. Raw samples retain actual
+reported timestamps/PWM, rather than assuming commands took effect exactly on
+schedule. Success means acquisition completed, not that the motor met a speed spec.
+
+Python computes each end-window mean as total counts / total elapsed time over
+valid same-command intervals within the last two seconds of the actual level.
+The previous two-second mean is compared with it: **window agreement** requires
+a difference at most max(5 RPM, 5% of the final mean), at least 1.5 seconds of
+valid intervals per window, and no interval above 100 ms. Incomplete levels,
+insufficient samples and continued drift are labelled separately. This is a
+transparent screening rule, not proof of zero speed variation or a calibrated
+accuracy certificate. Display smoothing does not affect these mean calculations.
+
+The highest measured mean is drawn only from completed measured levels; it is
+not the absolute or manufacturer-rated maximum speed. Lowest tested duty with
+motion is not the breakaway threshold: subsequent ascending levels start while
+the motor is already moving. No motion/insufficient data never invents an RPM.
+
+Summary CSV and test JSON preserve the plan and review results. The existing
+**Download CSV** retains the original raw counts/time with segment and telemetry
+metadata for later Import CSV. A summary CSV is a table for comparison, not a
+replacement raw capture. Importing a test restores its segment review without
+fitting a varying-PWM run as a constant plant step. The motor name, calibration,
+source and supply/load notes remain editable through the existing profile.
+
+Verification for this addition: 28 My System Python tests and 17 Node tests pass;
+the actual unchanged sketch's host simulation passes. All 97 Python tests were
+run: 96 pass, with the same pre-existing integration-helper 9-versus-10 failure.
+A desktop browser with preview-only synthetic USB completed all levels, exported
+summary/raw/report files, retained a partial stopped test, restored completed
+results after viewing the old bench run, and showed the automatic panel at a
+375px content viewport without horizontal body overflow. This does not claim a
+new real-motor test or physical-phone verification.
+
 ## Matching UNO wiring
 
 | UNO | Bench connection |

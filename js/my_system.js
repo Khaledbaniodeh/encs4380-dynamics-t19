@@ -1,5 +1,6 @@
-import { MotorConnection, parseReading } from './my_system_serial.mjs';
-import { controlSettings, controlCommands, numberIn, parseControl, readControlMetadata } from './my_system_control.mjs';
+import { MotorConnection, parseReading } from './my_system_serial.mjs?v=3';
+import { controlSettings, controlCommands, numberIn, parseControl, readControlMetadata } from './my_system_control.mjs?v=4';
+import { sweepPlan, SweepScheduler } from './my_system_sweep.mjs?v=4';
 
 const $ = id => document.getElementById(id);
 const profileFields = ['motor-name', 'cpr', 'calibration-source', 'profile-note'];
@@ -12,6 +13,7 @@ let heartbeat = null, probe = null, probingStarted = 0, captureTimer = null;
 let waiterSet = new Set();
 let firmwareVersion = 0, controlMode = 'manual', operation = 0, applying = false;
 let controllerModel = null, suggestFn = null;
+let sweepFn = null, sweepRun = null, sweepStarting = false, sweepReport = null;
 const plotConfig = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d'] };
 
 function profile() {
@@ -56,7 +58,7 @@ function controls() {
   $('download-report').disabled = !model || capturing();
   $('analyse').disabled = !python || !current()?.rows.length || !validCpr() || capturing();
   $('fit-window').disabled = capturing();
-  controlUI();
+  controlUI(); sweepUI();
 }
 
 function refreshRecordings() {
@@ -94,7 +96,7 @@ async function paint() {
   status('metric-count', String(last[2]));
   status('metric-pwm', fmt(last[1]));
   status('metric-time', fmt(last[0] / 1000, 2));
-  const live = r.kind === 'usb' && ['experiment', 'manual', 'rpm'].includes(mode);
+  const live = r.kind === 'usb' && ['experiment', 'manual', 'rpm', 'sweep'].includes(mode);
   status('data-source', live ? 'Live USB · measuring now' : r.kind === 'bench' ? 'Recorded bench run · not live' : r.kind === 'usb' ? 'Saved USB capture · not live' : 'Imported recording · not live');
   $('data-source').className = 'source-badge' + (live ? ' live' : '');
   const body = $('raw-rows'); body.replaceChildren();
@@ -144,9 +146,12 @@ async function analyse() {
   const r = current();
   clearModel();
   if (r?.control) {
+    if (r.control.mode === 'sweep') reviewSweep(r);
+    else clearSweepReport();
     clearModel('This is a control session, not a fixed open-loop step. Record a separate Step experiment to identify K and τ.');
     await paint(); return;
   }
+  clearSweepReport();
   if (!r || !validCpr() || !estimateFn) { await paint(); return; }
   try {
     const fitSeconds = Number($('fit-window').value);
@@ -198,6 +203,7 @@ function finishCapture(complete, reason) {
     // No new recording exists yet; never relabel a previously saved capture.
     status('control-status', reason + ' No new session was started.');
     status('capture-status', reason + ' Previous recordings are unchanged.');
+    if (sweepStarting) status('sweep-status', reason + ' No automatic test was started.');
     refreshRecordings(); controls(); return;
   }
   if (oldMode === 'calibration' || finishCalibration) {
@@ -208,7 +214,9 @@ function finishCapture(complete, reason) {
     finishCalibration = false;
   } else {
     const r = current();
+    if (oldMode === 'sweep' && sweepRun) { sweepRun.close(r?.rows.at(-1)?.[0] || 0); sweepRun = null; }
     if (r && r.kind === 'usb') { r.complete = complete; r.reason = reason; r.profile = profile(); }
+    if (r?.control?.mode === 'sweep') status('sweep-status', reason + ' Raw recording and per-level results are retained.');
     if (r?.control) status('control-status', reason + ' Session retained below; download CSV to keep it.');
     document.querySelector('.motor-visual').classList.remove('running');
     status('capture-status', reason + ' Raw timestamps and counts are retained. Download CSV to keep them.');
@@ -227,11 +235,12 @@ function onLine(line) {
     status('connection-status', `Arduino connected · Motor Lab V${firmwareVersion} · 115200 baud. Ready when you are.`);
     if (firmwareVersion < 3) status('control-status', 'V2 connected. Calibration and step capture work; upload V3 once for Manual PWM and Hold RPM.');
     else status('control-status', 'V3 ready. Calibrate or load your motor profile, choose a mode, then Start.');
+    status('sweep-status', firmwareVersion >= 3 ? 'V3 connected. Calibrate or load your profile, choose levels, then Start motor test.' : 'V2 supports measurements. Upload V3 once for the automatic motor test.');
     controls(); return;
   }
   if (line.startsWith('# CONTROL ')) {
     const point = parseControl(line);
-    if (point && ['manual', 'rpm'].includes(mode) && current()?.control) {
+    if (point && ['manual', 'rpm', 'sweep'].includes(mode) && current()?.control) {
       const telemetry = current().control.telemetry;
       if (!telemetry.length || point[0] > telemetry.at(-1)[0]) telemetry.push(point);
       dirty = true;
@@ -239,7 +248,8 @@ function onLine(line) {
     return;
   }
   if (/^#\s*FINISHED\b/i.test(line)) {
-    if (capturing()) finishCapture(true, 'Experiment completed normally.');
+    if (mode === 'sweep') finishCapture(false, 'UNO deadline reached before the planned test completed.');
+    else if (capturing()) finishCapture(true, 'Experiment completed normally.');
     return;
   }
   if (/^#\s*ERROR\b/i.test(line)) {
@@ -248,7 +258,8 @@ function onLine(line) {
     return;
   }
   if (/^#\s*(STOPPED|WATCHDOG)\b/i.test(line)) {
-    if (capturing()) finishCapture(false, line.replace(/^#\s*/, ''));
+    const expectedEnd = mode === 'sweep' && sweepRun?.normalEnd && /^#\s*STOPPED\s*$/i.test(line);
+    if (capturing()) finishCapture(Boolean(expectedEnd), expectedEnd ? 'Automatic motor test completed normally.' : line.replace(/^#\s*/, ''));
     else if (line.startsWith('# ERROR')) status('connection-status', line.slice(2));
     return;
   }
@@ -268,6 +279,7 @@ function onLine(line) {
   }
   if (rows.length >= 25000) { void requestStop('Sample limit reached.'); return; }
   rows.push(row);
+  if (mode === 'sweep' && sweepRun) advanceSweep(row);
   if (mode === 'calibration' || finishCalibration) status('cal-count', String(row[2] - rows[0][2]));
   else {
     dirty = true;
@@ -278,9 +290,10 @@ function onLine(line) {
   }
 }
 
-async function requestStop(reason = 'Stopped by user.') {
+async function requestStop(reason = 'Stopped by user.', normalSweepEnd = false) {
   if (!connection || !capturing()) return;
   operation++;
+  if (mode === 'sweep' && sweepRun && !normalSweepEnd) sweepRun.cancel();
   const wasCalibration = mode === 'calibration';
   if (wasCalibration && !finishCalibration) status('cal-status', reason);
   try { await connection.send('x'); }
@@ -465,7 +478,7 @@ async function startPython() {
     await python.runPythonAsync(await response.text());
     inspectFn = python.globals.get('inspect_json'); estimateFn = python.globals.get('estimate_json');
     parseFn = python.globals.get('parse_capture_json'); calibrateFn = python.globals.get('calibrate_json');
-    suggestFn = python.globals.get('suggest_pi_json');
+    suggestFn = python.globals.get('suggest_pi_json'); sweepFn = python.globals.get('sweep_json');
     status('runtime-status', 'Python ready · calibration, speed and model calculations run locally.');
   } catch (error) {
     python = null; status('runtime-status', 'Measurement tools could not start: ' + errorMessage(error));
@@ -482,10 +495,10 @@ controls(); void startPython();
 
 
 function controlUI() {
-  const active = mode === 'manual' || mode === 'rpm';
+  const active = ['manual', 'rpm', 'sweep'].includes(mode);
   const ready = connected && firmwareReady && firmwareVersion >= 3 && mode === 'idle' && Boolean(python) && validCpr();
   $('start-control').disabled = !ready;
-  $('apply-control').disabled = !active || applying;
+  $('apply-control').disabled = !['manual', 'rpm'].includes(mode) || applying;
   $('control-stop').disabled = !connected || !capturing();
   for (const id of ['mode-manual', 'mode-rpm', 'control-limit', 'control-duration', 'control-kp', 'control-ki', 'import-model']) $(id).disabled = capturing();
   for (const id of ['drive-pwm', 'drive-slider']) $(id).disabled = capturing() && mode !== 'manual';
@@ -495,7 +508,7 @@ function controlUI() {
   $('start-control').textContent = controlMode === 'manual' ? 'Start manual control' : 'Start RPM control';
   $('apply-control').textContent = controlMode === 'manual' ? 'Apply PWM' : 'Apply target RPM';
   const savedControl = current()?.control;
-  status('control-badge', active ? (mode === 'manual' ? 'Live · Manual PWM' : 'Live · PI speed control') : savedControl ? 'Saved session · not live' : 'Motor stopped');
+  status('control-badge', active ? (mode === 'sweep' ? 'Live · Automatic test' : mode === 'manual' ? 'Live · Manual PWM' : 'Live · PI speed control') : savedControl ? 'Saved session · not live' : 'Motor stopped');
   $('control-badge').className = 'source-badge' + (active ? ' live' : '');
   $('drive-slider').max = $('control-limit').value || '255';
 }
@@ -627,3 +640,129 @@ $('suggest-pi').addEventListener('click', () => {
     controls();
   } catch (error) { status('pi-status', errorMessage(error)); }
 });
+
+function sweepUI() {
+  const ready = connected && firmwareReady && firmwareVersion >= 3 && mode === 'idle' && Boolean(sweepFn) && validCpr();
+  $('start-sweep').disabled = !ready;
+  $('stop-sweep').disabled = !connected || !(mode === 'sweep' || sweepStarting);
+  for (const id of ['sweep-levels', 'sweep-dwell', 'sweep-cap']) $(id).disabled = capturing();
+  const selectedTest = current()?.control?.mode === 'sweep';
+  for (const id of ['download-sweep', 'download-sweep-report']) $(id).disabled = capturing() || !selectedTest || !sweepReport;
+  status('sweep-badge', mode === 'sweep' ? 'Live · testing motor' : selectedTest ? (current().complete ? 'Saved test · complete' : 'Saved test · partial') : 'No test selected');
+  $('sweep-badge').className = 'source-badge' + (mode === 'sweep' ? ' live' : '');
+}
+function readSweepPlan() {
+  return sweepPlan({ levels: $('sweep-levels').value, dwell_seconds: $('sweep-dwell').value,
+    cap: $('sweep-cap').value, cpr: $('cpr').value });
+}
+function previewSweepPlan() {
+  try {
+    // Plan duration does not require calibration; use a placeholder for this preview only.
+    const plan = sweepPlan({ levels: $('sweep-levels').value, dwell_seconds: $('sweep-dwell').value,
+      cap: $('sweep-cap').value, cpr: 1 });
+    status('sweep-plan', `${plan.levels.join(' → ')} / 255 · ${plan.dwell_seconds} s per level · about ${plan.duration - 2} s of measurement, ${plan.duration} s UNO deadline. Keep this tab visible.`);
+  } catch (error) { status('sweep-plan', error.message); }
+}
+function clearSweepReport() {
+  if (!sweepReport) return;
+  sweepReport = null;
+  for (const id of ['sweep-highest', 'sweep-lowest', 'sweep-completed']) status(id, '—');
+  $('sweep-rows').replaceChildren();
+  if (typeof Plotly !== 'undefined') Plotly.purge('sweep-chart');
+  $('sweep-chart').replaceChildren();
+  status('sweep-result-note', 'Select a motor-test recording to review its per-level results.');
+}
+function reviewSweep(r) {
+  if (!sweepFn || !validCpr() || !r.rows.length) return;
+  try {
+    sweepReport = JSON.parse(sweepFn(JSON.stringify({ rows: r.rows, cpr: profile().counts_per_rev,
+      segments: r.control.segments, complete: r.complete })));
+    status('sweep-highest', fmt(sweepReport.highest_mean_rpm, 1));
+    status('sweep-lowest', sweepReport.lowest_tested_duty_with_motion == null ? '—' : sweepReport.lowest_tested_duty_with_motion + ' / 255');
+    status('sweep-completed', sweepReport.completed_levels + ' / ' + r.control.levels.length);
+    $('sweep-rows').replaceChildren();
+    for (const level of sweepReport.levels) {
+      const tr = document.createElement('tr');
+      for (const value of [level.pwm_byte, fmt(level.pwm_percent, 1), fmt(level.mean_rpm, 1),
+        level.drift_rpm == null ? '—' : fmt(level.drift_rpm, 1) + ' RPM', level.status]) {
+        const td = document.createElement('td'); td.textContent = String(value); tr.append(td);
+      }
+      if (level.window_agreement) tr.lastChild.className = 'agreement';
+      $('sweep-rows').append(tr);
+    }
+    status('sweep-result-note', sweepReport.agreement_rule + ' ' + sweepReport.warnings.join(' '));
+    if (typeof Plotly !== 'undefined') {
+      if ($('sweep-chart').querySelector('p')) $('sweep-chart').replaceChildren();
+      const plot = layout('End-window mean speed (RPM)', true);
+      plot.xaxis.title = 'Tested PWM duty (0–255)'; plot.xaxis.range = [0, Math.max(1, r.control.cap) * 1.05];
+      const levels = sweepReport.levels.filter(v => v.mean_rpm != null);
+      void Plotly.react('sweep-chart', [{ type: 'scatter', mode: 'markers', x: levels.map(v => v.pwm_byte),
+        y: levels.map(v => v.mean_rpm), text: levels.map(v => v.status), name: 'Measured window mean',
+        marker: { size: 10, color: levels.map(v => v.window_agreement ? '#7fe0ff' : '#ffb36b'),
+          symbol: levels.map(v => v.completed ? 'circle' : 'x') },
+        hovertemplate: 'PWM %{x} / 255<br>%{y:.1f} RPM<br>%{text}<extra></extra>' }], plot, plotConfig);
+    }
+  } catch (error) { clearSweepReport(); status('sweep-result-note', 'Could not summarize test: ' + errorMessage(error)); }
+}
+function advanceSweep(row) {
+  const run = sweepRun;
+  try {
+    const action = run.observe(row);
+    if (!action) return;
+    if (action.type === 'finish') {
+      status('sweep-status', 'All levels and the zero-command tail recorded. Waiting for Stop acknowledgement…');
+      void requestStop('Automatic motor test completed.', true); return;
+    }
+    const token = operation;
+    const description = action.duty === 0 ? 'Levels recorded; measuring the zero-command tail.'
+      : `Level ${run.index + 1} / ${run.plan.levels.length} · PWM ${action.duty} / 255 · recording ${run.plan.dwell_seconds} seconds.`;
+    status('sweep-status', description);
+    void requestAck('p' + action.duty, '# PWM ' + action.duty).then(() => {
+      if (run === sweepRun && mode === 'sweep' && token === operation) run.acknowledge();
+    }).catch(error => {
+      if (run === sweepRun && mode === 'sweep' && token === operation) void requestStop('Automatic test command failed: ' + errorMessage(error));
+    });
+  } catch (error) { void requestStop('Automatic test stopped: ' + errorMessage(error)); }
+}
+$('start-sweep').addEventListener('click', async () => {
+  if (!connected || firmwareVersion < 3 || capturing() || !sweepFn) return;
+  let plan;
+  try { plan = readSweepPlan(); }
+  catch (error) { status('sweep-status', error.message); return; }
+  sweepStarting = true; mode = 'configuring'; controls();
+  const token = ++operation;
+  try {
+    await configure(controlCommands({ ...plan, mode: 'manual', duty: 0 }), token);
+    sweepRun = new SweepScheduler(plan);
+    const r = { name: profile().motor_name + ' · Automatic test ' + new Date().toLocaleTimeString(), kind: 'usb',
+      rows: [], complete: false, malformed: 0, profile: profile(), timestamp: new Date().toISOString(),
+      control: { ...plan, segments: sweepRun.segments, telemetry: [] } };
+    recordings.push(r); selected = recordings.length - 1; mode = 'sweep';
+    clearSweepReport(); clearModel('Automatic PWM test. Record a separate fixed step for plant identification.');
+    refreshRecordings(); controls();
+    await requestAck('m', '# MODE MANUAL');
+    if (token !== operation) return;
+    status('sweep-status', 'Recording a one-second zero-command baseline. PWM levels will follow automatically. Keep this tab visible.');
+    status('capture-status', 'Recording an automatic motor test. Reported PWM, timestamps and counts are retained.');
+  } catch (error) {
+    if (token !== operation) return;
+    await requestStop('Automatic test start failed: ' + errorMessage(error));
+    status('sweep-status', 'Could not start test: ' + errorMessage(error));
+  } finally { sweepStarting = false; controls(); }
+});
+$('stop-sweep').addEventListener('click', () => { void requestStop('Motor test stopped by user.'); });
+for (const id of ['sweep-levels', 'sweep-dwell', 'sweep-cap']) $(id).addEventListener('input', previewSweepPlan);
+$('download-sweep').addEventListener('click', () => {
+  if (!sweepReport || current()?.control?.mode !== 'sweep') return;
+  const metadata = { profile: profile(), test: current().control, complete: current().complete,
+    captured_at: current().timestamp, note: 'Measured means under this supply/load; not manufacturer-rated maximum speed.' };
+  const fields = ['pwm_byte', 'pwm_percent', 'mean_rpm', 'previous_mean_rpm', 'drift_rpm', 'completed', 'window_agreement', 'status'];
+  download(slug() + '-motor-test-summary.csv', '# metadata ' + JSON.stringify(metadata) + '\n' + fields.join(',') + '\n'
+    + sweepReport.levels.map(v => fields.map(k => v[k] == null ? '' : String(v[k])).join(',')).join('\n') + '\n', 'text/csv;charset=utf-8');
+});
+$('download-sweep-report').addEventListener('click', () => {
+  if (!sweepReport || current()?.control?.mode !== 'sweep') return;
+  download(slug() + '-motor-test.json', JSON.stringify({ profile: profile(), captured_at: current().timestamp,
+    complete: current().complete, control: current().control, results: sweepReport }, null, 2), 'application/json');
+});
+previewSweepPlan();
