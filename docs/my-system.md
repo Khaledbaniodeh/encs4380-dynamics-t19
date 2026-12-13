@@ -1,180 +1,203 @@
-# My System motor bench — development preview
+# My System · live motor bench
 
-Prepared separately from the submitted `v2.0` commit
-`67c839f8239ce02605eb7c8662946b8fe626caf5`. No existing P1–P4 or HW1 model,
-test, or module page is changed. The original release/tag must remain available.
-Three homepage links open the measurement preview; its animation is preserved.
+Updated 13 December 2026. Scope: `my-system.html`, its `my_system*` browser and
+Python files, and its UNO firmware/tests. Homepage and all completed HW1/P1–P4
+pages/models are preserved. The submitted `v2.0` commit
+`67c839f8239ce02605eb7c8662946b8fe626caf5` is not moved or rewritten.
 
-## What works in this implementation
+## Choose a workflow
 
-- Static `my-system.html`, Python via Pyodide, Plotly, and browser Web Serial.
-- An editable named motor profile; no fixed assumption that all motors have
-  140 counts/revolution. Profile storage is local to the browser.
-- Counts refer to gearbox output/wheel revolutions, using **A CHANGE**, both
-  edges of channel A, not all edges of both A and B.
-- Calibration from manually counted complete reference turns, either live USB
-  or previously recorded start/end counts. The program cannot identify a
-  complete revolution from an unknown pulse train without an independent
-  reference. Turn in one direction; back-and-forth motion is counted as travel.
-- Live baseline, PWM step, timed stop, count/speed charts, and CSV download.
-- Import of old `time_ms,pwm_percent,count_A,rpm` or new three-column captures.
-  Legacy RPM is ignored; the active calibration is applied to raw counts/time.
-- Mixed serial logs are split at headers, resets and decreasing counters.
-  Normally completed clean runs are preferred. Corrupted or partial captures
-  are flagged; they are never silently joined into a single experiment.
-- A bounded, standard-library Python first-order estimator. A displayed window
-  is for smoothing only; the fit uses the original count intervals.
-- Estimates/plots can be recalculated after correcting counts/revolution without
-  altering original timestamps or counts. Downloadable reports retain units,
-  calibration source, fitting window and limitations.
+1. Upload the supplied **Motor Lab V3** sketch once to an Arduino UNO.
+2. Close Arduino IDE Serial Monitor/Plotter; open My System as a top-level
+   HTTPS/localhost page in a desktop browser supporting Web Serial.
+3. Connect and explicitly choose the local port. Connection never starts output.
+4. Calibrate or load the correct motor's counts per wheel/output revolution.
+5. Choose Manual PWM, Hold RPM, or a separate fixed step experiment.
+6. Download CSV to retain each capture; browser profile storage does not save logs.
 
-This is **measurement and identification**, not a claim that the full required
-My System controller design, generated encoder PID firmware, or hardware bonus
-is complete. Review the model and use its K/tau in P1–P3 next. Hardware validation
-and an independent experiment remain necessary.
+**V2 compatibility:** the new UI recognizes V2 for calibration and fixed step
+capture. Manual/Hold RPM stay disabled and explain that V3 is required. Old
+three-/four-column recordings still import; legacy logged RPM is ignored.
 
-## Actual saved experiment
+### Manual PWM
 
-`data/my-system/bench-2026-11-30.csv` contains the second clean completed capture
-from Khaled's supplied mixed serial log: 3,099 timestamp/PWM/count rows, first
-timestamp 20 ms, last 61,982 ms, last count 25,075. The earlier interrupted run
-and corrupted separator are excluded. The fourth legacy RPM column was removed
-because it is recalculated, not treated as independent ground truth.
+Use raw duty **0–255**, starting default 65, with cap default 127. Start manual
+control, change to 127, then Apply PWM. Changing a field/preset alone never
+sends a motor command. Values above the cap are rejected; change the cap while
+stopped. Duty 127 is 49.8%, not 127 RPM and not guaranteed half maximum speed.
+The applied command readout comes from raw device reports, not the text field.
 
-Its calibration is an **approximate manual 140 A-CHANGE counts per output turn**,
-not 140 RPM, not a manufacturer specification and not a verified encoder
-datasheet value. Supply during capture was not documented. The example button
-is labelled as a recorded run, never a live connection or simulated data.
+### Hold RPM
 
-With that approximate calibration and a 5-second startup window, the candidate
-fit is about K=4.2084 RPM/PWM-percentage-point and tau=0.2959 s. These are
-conditional estimates. The page warns about manual calibration and a later
-speed window differing from the startup plateau by over 10%; do not silently
-present the whole minute as an ideal stationary first-order step.
+Choose a target, duty cap and session duration. Start explicitly, then change
+the target and Apply target RPM during the session. The **UNO**, not browser
+timing, calculates speed and PI output every 100 ms. The page plots the
+acknowledged target alongside count-derived speed and shows target error.
 
-## First use
+This is one-direction, speed-magnitude control with **PI (Kd=0)**. No position
+control, direction inference, unknown-motor identification or automatic
+one-revolution calibration is claimed. Low-resolution encoder quantization,
+friction and supply/load variation affect tracking. When the duty cap is reached,
+the page explains that the requested speed may not be reachable.
 
-1. Confirm physical motor/encoder supply and current, shared ground, and L298N
-   logic-regulator/jumper configuration with the actual hardware documentation.
-   A 6V motor rating is different from the driver's permitted supply range.
-2. Upload `firmware/my_system_motor_lab/my_system_motor_lab.ino` once to UNO.
-   Wiring for this bench: D9 ENA (ENA jumper removed), D7 IN1, D8 IN2, D2 encoder
-   A CHANGE, grounds shared. Encoder power is independent of motor power.
-3. Keep the wheel free and secured. Close Arduino IDE Serial Monitor/Plotter.
-4. Open the page as a top-level HTTPS/localhost page in a desktop browser with
-   Web Serial. Click **Connect Arduino**, explicitly choose the local board.
-   A ChatGPT/cloud browser cannot access a USB device attached to a different
-   physical computer; the user must connect from their own computer/browser.
-5. Live controls stay disabled unless the sketch identifies as MOTOR_LAB_V2.
-   Old sketches support CSV import, not this live calibration protocol.
-6. Calibrate using a known number of full wheel turns, or enter a verified
-   output-shaft count value and its source. Save the profile if wanted.
-7. Set the PWM percentage and 1..60 second run. One second of baseline and a
-   one-second stopped tail are additional to the selected run time.
-8. Start explicitly; inspect the live plot, then the estimate and quality notes.
-   Download CSV to retain raw measurements; profile storage does not store logs.
+The browser does not invent a maximum motor RPM. The 0–5000 target input range
+is a software input bound, not a hardware rating or a promise of reachability.
 
-Phone browsers can review recordings and run Python analysis; direct USB is
-feature-detected rather than promised on all phones. Physical-phone usability
-and actual UNO-to-page integration have **not** been verified in this preview.
+## Matching UNO wiring
 
-## Serial protocol, 115200 baud
-
-Commands are ASCII lines ending in `\n`:
-
-| Command | Action |
+| UNO | Bench connection |
 | --- | --- |
-| `?` | Identify sketch: `# READY MOTOR_LAB_V2` |
-| `p100` | Set duty byte 0..255 while idle; acknowledges `# PWM 100` |
-| `d60000` | Set motor-on duration 1,000..60,000 ms while idle |
-| `c` | Motor command zero; stream raw counts for manual calibration |
-| `s` | Baseline, timed PWM step, zero-command tail; no auto-repeat |
-| `x` | Disable motor and end capture |
-| `h` | Browser heartbeat while capturing |
+| D9 | L298N ENA; remove ENA jumper |
+| D7 / D8 | L298N IN1 / IN2 |
+| D2 | Encoder A; CHANGE, both A edges |
+| D3 | Encoder B may stay connected, but is not counted |
+| GND | Shared encoder/driver/UNO ground |
 
-Rows are `time_ms,pwm_percent,count_A`, where time is the Arduino's elapsed
-capture clock and count is cumulative. Comment markers include `# FINISHED`,
-`# STOPPED` and `# WATCHDOG`. The browser waits for configuration acknowledgements
-before `s`; connecting or importing never sends a start command.
+Verify encoder logic supply, motor supply/current and driver logic-regulator
+jumper configuration against the actual hardware. Encoder power and motor power
+have different roles. The L298N `+12V` marking labels its motor-supply terminal,
+not a requirement to apply 12 V. Do not infer power-wire roles from colors.
+USB/UNO logic power does not establish a suitable motor supply.
 
-The sketch keeps timing, zero command on startup, stop and the maximum duration
-on the MCU. Three seconds without a heartbeat disables output. Hiding the tab
-requests stop. This is not a safety-rated power cutoff or current limiter.
-After a reset/disconnect, the app retains the partial capture and never resumes
-the motor automatically. Changing the selected motor profile requires review
-of real wiring/power; a browser profile is not hardware validation.
+## Calibration and raw measurements
 
-## Numerical method and units
+Counts are **A CHANGE**, both edges of channel A at the gearbox output/wheel
+reference, not all quadrature edges. Mark the wheel and manually complete a
+known number of revolutions in one direction. The default reference is two
+turns; it is editable. The system cannot infer a complete revolution from an
+unknown pulse train alone. Back-and-forth motion is counted as travel.
 
-`RPM = delta_count * 60000 / (CPR_output_A_CHANGE * delta_time_ms)`.
-The smoothing selector controls a trailing display window only. It introduces
-display delay, so fitting it would bias tau; identification uses raw intervals.
-
-The taught model is `y(t)=y0+K*delta_u*(1-exp(-(t-t0)/tau))`. A count difference
-measures average speed over `[ta,tb]`. Its matching model average after t0 is
-`y0 + delta_y * [1 - tau*(exp(-ta/tau)-exp(-tb/tau))/(tb-ta)]`.
-This is the elementary integral of the same first-order step, not a different
-motor model. For each bounded positive tau candidate, amplitude is calculated
-by scalar least squares; a grid then interval refinement chooses tau.
-
-PWM input is **0..100 percentage points** throughout identification. Thus K in
-RPM per percentage point must be multiplied by 100 if a later model instead
-uses duty fraction 0..1. Do not copy the numeric gain across these conventions.
-The app does not automatically change submitted P1/P2/P3 defaults or equations.
-
-The first-order estimate needs a rising PWM step and a baseline, enough samples,
-positive count calibration and actual motion. Review sample gaps, search bounds,
-tau relative to sample interval, residuals, window length, and speed drift.
-Noisy quantized points are measurements; smoothing does not create precision.
-
-## Checks
-
-Run from the repository root:
-
-```sh
-python -m unittest discover -s tests -p test_my_system.py -v
-node --test tests/test_my_system_serial.mjs
-g++ -std=c++17 -Itests/arduino_stub -include tests/arduino_stub/Arduino.h tests/test_my_system_firmware.cpp -o /tmp/my-system-firmware-check
-/tmp/my-system-firmware-check
+```
+CPR = count difference / manually referenced output-shaft turns
+RPM = delta_count * 60000 / (CPR * delta_time_ms)
 ```
 
-The C++ host simulation checks the actual sketch's command, stop, baseline,
-duration and heartbeat logic against fake Arduino I/O. It is **not** an AVR
-compile, electrical test or proof of working USB hardware. Mock transport checks
-are similarly distinct from the user's physical browser/board connection.
+Changing CPR recalculates RPM from original counts/time. It does not change
+original samples or establish manufacturer-rated speed. Absolute speed and
+plant gain inherit reference-turn and encoder errors.
 
-AI assistance: ChatGPT helped implement and review this preview. The student
-must review calibration, units, protocol and estimation before the course demo.
+The user's 13 December V2 recording has 601 rows from 0 to 12,000 ms, last count
+5542, duty 100% from about 1 to 11 s. Calibration was 277 counts over two manual
+turns = **138.5 counts/turn**. Its five-second startup fit yields approximately
+K=2.4436 RPM/percentage point, tau=0.5209 s, RMSE=11.63 RPM, R²=0.9475. This is
+user hardware measurement evidence; it is not an independent tachometer check
+or validation of the new V3 closed-loop controller. The supplied private CSV
+and report are not automatically added to the public repository.
 
-## Verification record — 30 November 2026
+`data/my-system/bench-2026-11-30.csv` is an older actual recorded example with
+3099 rows and approximate manual **140 counts/turn**, not 140 RPM. Its supply
+was undocumented, and its fit warns about later speed drift. It remains clearly
+labelled as recorded data, never a live device connection.
 
-- 19 new Python measurement/calibration/identification tests pass.
-- 6 Node transport/framing/command tests pass.
-- The C++ host simulation passes; Arduino CLI/AVR compilation was unavailable.
-- Repository-wide Python discovery: 87 pass, 1 existing failure in
-  `test_integration.test_build_changes_has_all_expected_files` (`9 != 10`).
-  Its helper and test are unchanged. Do not report the complete suite green.
-- Browser: Python loads; actual saved recording plots and fits; changing CPR
-  from 140 to 280 halves K while keeping tau fixed; changing the display window
-  leaves the fit unchanged; CSV download/reimport retains raw data/calibration;
-  entered-reference calibration works; invalid equal counts show a concise
-  error without altering the previous calibration.
-- Desktop and 390/320/768 px iframe layout checks after charts resize show no
-  page-level horizontal overflow. Tables/nav retain their own horizontal scroll.
-  These are browser-width checks, not physical-phone tests.
-- The page was reviewed on recorded measurements, not a fake live device.
-  The actual user's USB permission flow, physical UNO, motor and new firmware
-  together remain unverified and must be tested on the user's computer.
-- Existing tracked module/model/test files that were available in the review
-  checkout match the `67c839f` release tree hashes. `index.html` and README are
-  the only edited pre-existing paths; new feature files are separate.
-- No push, PR, release update, GitHub Pages deployment, issue/status change or
-  hardware command to the user's board was performed during this implementation.
+## Plant identification and PI starting gains
 
-## Integration — 30 November 2026
+Use a **fixed open-loop step**: one-second baseline, selected constant PWM,
+then one-second command-zero tail. Fit the first-order candidate
+`G(s)=K_percent/(tau*s+1)` to raw count intervals. The estimator uses interval
+averages of the exponential, bounded tau search and linear least squares for
+amplitude; the display smoothing window never changes the fit. Corrupt/mixed
+logs are split at resets and partial captures remain labelled.
 
-The user authorized integrating this measurement preview into the live site
-after the separate review copy. The homepage links and registry now open
-`my-system.html`. The submitted `v2.0` tag/release and all existing module
-files remain unchanged. Hardware verification is still pending; publishing
-the page does not turn recorded-data checks into physical-board evidence.
+The gold model belongs only to fixed steps. A Manual/Hold RPM recording is
+not fitted as though it were a constant open-loop step. Its CSV metadata
+instead retains mode, cap, calibration, gains/settings and timestamped control
+telemetry (target, firmware speed and duty). Import preserves this distinction.
+
+Import a My System model report JSON, or identify a fixed step, and choose
+**Suggest PI from model**. This fills fields only; it does not start hardware.
+The report must use `RPM per PWM percentage point`; a different existing CPR
+must be resolved before importing that motor's model. All calculations use the
+Python standard library in `python/my_system.py`.
+
+For `C(s)=Kp+Ki/s` and the ideal first-order plant:
+
+```
+K_byte = K_percent * 100 / 255
+lambda = max(tau, 0.5 seconds)
+Kp = tau / (K_byte * lambda)      [duty byte / RPM]
+Ki = 1 / (K_byte * lambda)        [duty byte / (RPM*s)]
+```
+
+This cancels the ideal plant pole and chooses an ideal closed-loop time
+constant lambda. It does not model actuator saturation, friction, additional
+sensor poles or transport delay; it is a **starting point**, not automatic
+verified tuning. The user's supplied model suggests Kp≈1.0435, Ki≈2.0032.
+Defaults Kp=0.5, Ki=1 are explicitly unverified starting gains.
+
+Every 100 ms the UNO computes count-difference RPM, error and
+`u=Kp*error+integral`. Conditional integration rejects error accumulation that
+pushes an already saturated output further against its limit. The integral
+state is also bounded by ±cap. Output is rounded/clamped to `0..cap`; zero
+setpoint immediately clears integral and commands zero. Integral resets at
+start and stop. A gain or mode change requires stopping first.
+
+## V3 serial protocol · 115200 baud
+
+All commands are newline-terminated. Setup/identification announces
+`# READY MOTOR_LAB_V3`. Configuration is acknowledged; the browser sends a start
+only after all required settings are acknowledged and not cancelled.
+
+| Command | Effect |
+| --- | --- |
+| `?` | Identify, no output |
+| `h` | Heartbeat |
+| `x` | Command zero immediately; `# STOPPED` |
+| `c` | Calibration, command zero, raw streaming |
+| `s` | Fixed-step baseline/step/tail using configured duration |
+| `m` | Manual PWM session, explicit start |
+| `a` | PI speed session, explicit start; CPR required |
+| `p0`…`p255` | Duty setting; idle or live Manual only; ACK `# PWM value` |
+| `d1000`…`d60000` | Idle session duration in ms; ACK `# DURATION value` |
+| `l1`…`l255` | Idle cap; ACK `# OK l` |
+| `n138.5` | Idle CPR, 0.001…10,000,000; ACK `# OK n` |
+| `r100` | Target 0…5000 RPM, idle/live PI; ACK `# OK r` |
+| `k0.5`, `i1` | Idle Kp 0…50, Ki 0…100; ACK `# OK k` / `# OK i` |
+
+Raw rows stay `time_ms,pwm_percent,count_A` every approximately 20 ms.
+Additional `# CONTROL time_ms,target_rpm,firmware_rpm,pwm_byte` lines arrive
+at control intervals and are distinguished from raw samples. They are not
+mistaken for a legacy fourth RPM column. Python recalculates displayed RPM
+from counts with the active profile.
+
+## Stop and recovery behaviour
+
+- No output on boot, connect, import, mode selection or editing a value.
+- Hardware start is an explicit button; requests are serialized with ACKs.
+- Stop cancels pending configuration so a late ACK cannot restart output.
+- MCU deadline is independent of browser updates (Manual/PI up to 60 seconds;
+  fixed steps add baseline/tail; calibration max five minutes).
+- Browser sends heartbeat every 500 ms while capturing. UNO disables output
+  after more than three seconds without one. Hiding/leaving the page requests
+  stop; closing/disconnecting also sends a best-effort stop.
+- Manual/PI stop after more than two seconds without encoder edges while output
+  is nonzero. This is a loss-of-motion check, not current sensing or proof that
+  a wheel is safe. An absent/incorrect encoder cannot be corrected by PI.
+- Overlong commands stop output; malformed settings are rejected. Software Stop
+  is not a physical power disconnect, and duty limiting is not current limiting.
+
+## Verification and remaining limits
+
+- 21 My System Python tests pass, including PI unit conversion and invalid models.
+- Eleven Node protocol/control tests pass, including raw duty limits, command order,
+  telemetry validation and no start from configuration alone.
+- Host simulation executes the actual `.ino`: fixed steps/calibration, 65→127
+  Manual changes, out-of-cap rejection, zero target, deadlines, heartbeat loss,
+  missing encoder motion, anti-windup and invalid/live configuration checks.
+- The same sketch follows a synthetic first-order plant with quantized counts
+  through target changes 100→150→80 RPM. This is not a physical motor test.
+- Desktop browser: Python loads; the actual supplied CSV reproduces its model;
+  imported report suggests correctly converted gains. A synthetic serial device
+  exercises connection-without-start, Manual changes, RPM target changes, Stop,
+  raw charts and V2 gating. Preview-only fixtures are excluded from publication.
+- A narrow iframe with 375px content viewport shows controls without horizontal
+  overflow; this is not a physical-phone USB test.
+- Complete Python suite: 90 tests, 89 pass, one pre-existing integration-helper
+  failure (`len(changes)` expected 10, actual 9). No unrelated helper/test is
+  changed to conceal that failure.
+- CI also compiles the real sketch for `arduino:avr:uno`. Compilation does not
+  establish electrical correctness or real closed-loop tracking.
+
+V3 must still be uploaded and checked on the user's actual motor, supply and
+load. Independent RPM verification, completed assignment design rationale,
+chosen specifications, final verified gains and any hardware-comparison bonus
+remain separate work. Do not label this change a completed course submission.

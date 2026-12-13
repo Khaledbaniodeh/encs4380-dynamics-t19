@@ -264,3 +264,27 @@ def parse_capture_json(text):
 
 def calibrate_json(payload):
     return json.dumps(calibrate(**json.loads(payload)), allow_nan=False)
+
+
+def suggest_pi(gain_percent, tau, response_time=None):
+    """Conservative first-order PI pole-cancellation starting point.
+
+    G(s)=K/(tau*s+1), C(s)=Kp+Ki/s. With Ti=tau, lambda sets
+    the ideal closed-loop time constant. Firmware uses duty bytes, so
+    K_byte=K_percent*100/255. Saturation, friction and delay are not modelled.
+    """
+    gain = positive(gain_percent, 'Plant gain') * 100 / 255
+    tau = positive(tau, 'Time constant')
+    response = positive(response_time if response_time is not None else max(tau, .5), 'Response time')
+    kp = tau / (gain * response)
+    ki = 1 / (gain * response)
+    if kp > 50 or ki > 100:
+        raise ValueError('Suggested gains exceed the bench limits. Review the model and choose slower tuning.')
+    return {'kp': kp, 'ki': ki, 'response_time': response,
+            'gain_byte': gain, 'sample_seconds': .1,
+            'note': 'First-order model starting point. Validate tracking on hardware; saturation, friction and delays are not included.'}
+
+
+def suggest_pi_json(payload):
+    p = json.loads(payload)
+    return json.dumps(suggest_pi(p['K'], p['tau'], p.get('response_time')), allow_nan=False)

@@ -63,7 +63,7 @@ export class MotorConnection {
   }
   send(command) {
     if (!this.writer) return Promise.reject(Error('Arduino is disconnected.'));
-    if (!/^(?:[scxh?]|p\d{1,3}|d\d{4,5})$/.test(command))
+    if (!/^(?:[scxhma?]|p\d{1,3}|d\d{4,5}|l\d{1,3}|[nrki]\d{1,8}(?:\.\d{1,6})?)$/.test(command))
       return Promise.reject(Error('Invalid motor command.'));
     const writer = this.writer;
     const write = this.queue.catch(() => {}).then(() => writer.write(new TextEncoder().encode(command + '\n')));
@@ -82,3 +82,4 @@ export class MotorConnection {
     this.port = this.writer = this.reader = this.readTask = null;
   }
 }
+

@@ -31,31 +31,42 @@ The same GitHub Pages site now includes a separate **Control** area for controll
 
 Each Control part should be added to this table when its implementation, tracking issue and live page are ready.
 
-## My System: motor measurement preview — 30 November 2026
+## My System: live motor bench — 13 December 2026
 
-A separate [My System development preview](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/my-system.html) is linked from the homepage. It adds USB
-capture through Web Serial, an editable motor profile, manual-reference encoder
-calibration, raw-count RPM calculation in Python, recorded/CSV review, and a
-candidate first-order model with explicit units and quality notes. **140 is an
-approximate counts-per-output-revolution calibration, not an assumed RPM.**
+[Open My System](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/my-system.html).
+A separate dark interface follows the homepage's typography and cyan/amber
+palette. The homepage itself and completed HW1/P1–P4 files are unchanged.
 
-Upload the supplied `firmware/my_system_motor_lab/my_system_motor_lab.ino` once
-for live calibration and configurable experiments; earlier four-column serial
-logs remain importable. Use a supported desktop browser with local USB access,
-and close Arduino IDE Serial Monitor before connecting. Phone browsers can
-review saved recordings; live USB is not promised on every phone/browser.
+- **Manual PWM:** command raw duty 0–255; start at 65 and Apply 127 during the
+  same session. Percentages remain explicit: 127 is 49.8%, not 127 RPM.
+- **Hold RPM:** an experimental PI speed loop runs on the UNO every 100 ms,
+  with a configurable duty cap, conditional anti-windup and target changes.
+- **Measurements:** manual-reference encoder calibration, raw counts/time,
+  Python RPM calculation, fixed open-loop step capture, first-order K/τ fit,
+  CSV export/import and model JSON reports remain available.
+- **Starting gains:** import a downloaded model JSON or fit a fixed step, then
+  choose Suggest PI. Python converts gain units from percentage to raw duty.
+  Suggested/default gains require actual bench tracking checks.
 
-The saved 30 November bench example is actual recorded data, clearly labelled
-as a recording, with its manual-calibration and supply-documentation limitations.
-Its raw counts/timestamps are retained. Calibration, analysis windows and quality
-warnings are included in downloaded model reports.
+Upload `firmware/my_system_motor_lab/my_system_motor_lab.ino` **V3** once for
+Manual PWM/Hold RPM. A connected V2 sketch still supports calibration and fixed
+steps; new controls remain disabled until V3 is detected. Close Arduino Serial
+Monitor/Plotter before connecting. Profile storage remains local, and recordings
+must be downloaded. Nothing starts on connect or file import.
 
-**Status:** measurement/identification preview, not a completed hardware
-controller or complete My System submission. Independent browser/UNO testing
-is pending. The submitted `v2.0` release at `67c839f` remains unchanged; no old
-module logic, default values or tests are edited for this preview.
+The user's 13 December V2 capture/calibration is evidence of real measurement
+and USB operation (277 A-CHANGE counts over two manually referenced wheel turns,
+138.5 counts/turn). It is not independent RPM accuracy verification or a V3 PI
+hardware test. The earlier saved bench example retains its approximate manual
+140 counts/turn calibration; neither value is a fixed RPM assumption.
 
-See [My System setup, protocol and measurement method](docs/my-system.md).
+**Status:** experimental measurement and motor control. V3 hardware tracking,
+physical-phone testing and remaining course controller-design deliverables
+are pending. The submitted `v2.0` at `67c839f` is preserved. See
+[setup, protocol, tuning and verification limits](docs/my-system.md).
+
+AI assistance: ChatGPT implemented the My System control UI, firmware changes,
+PI starting-point calculation and tests with the user's direction.
 
 The homepage's **Open motor lab · preview** button uses the supplied Claude
 `index.html` entrance: a temporary clone of the existing encoder illustration
@@ -708,3 +719,4 @@ Throughout the project, our team made the main decisions about the features and 
 ## Live website
 
 **[Open the live toolkit](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/)**
+

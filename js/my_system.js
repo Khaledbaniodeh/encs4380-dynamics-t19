@@ -1,4 +1,5 @@
 import { MotorConnection, parseReading } from './my_system_serial.mjs';
+import { controlSettings, controlCommands, numberIn, parseControl, readControlMetadata } from './my_system_control.mjs';
 
 const $ = id => document.getElementById(id);
 const profileFields = ['motor-name', 'cpr', 'calibration-source', 'profile-note'];
@@ -9,6 +10,8 @@ let mode = 'idle', selected = -1, recordings = [], calRows = [], calTurns = 0;
 let finishCalibration = false, model = null, renderTicket = 0, dirty = false;
 let heartbeat = null, probe = null, probingStarted = 0, captureTimer = null;
 let waiterSet = new Set();
+let firmwareVersion = 0, controlMode = 'manual', operation = 0, applying = false;
+let controllerModel = null, suggestFn = null;
 const plotConfig = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d'] };
 
 function profile() {
@@ -53,13 +56,14 @@ function controls() {
   $('download-report').disabled = !model || capturing();
   $('analyse').disabled = !python || !current()?.rows.length || !validCpr() || capturing();
   $('fit-window').disabled = capturing();
+  controlUI();
 }
 
 function refreshRecordings() {
   const menu = $('recording-select');
   menu.replaceChildren();
   if (!recordings.length) menu.add(new Option('No recordings yet', ''));
-  recordings.forEach((r, i) => menu.add(new Option(`${r.name} · ${r.rows.length} samples · ${r.complete ? 'complete' : 'partial / capturing'}`, String(i))));
+  recordings.forEach((r, i) => menu.add(new Option(`${r.name} · ${r.rows.length} samples · ${r.complete ? 'complete' : capturing() && r === current() ? 'capturing' : 'stopped / partial'}`, String(i))));
   if (selected >= 0) menu.value = String(selected);
 }
 
@@ -74,10 +78,10 @@ function clearModel(message = 'Select a recording and enter or calibrate counts 
 }
 
 function layout(y, small = false) {
-  return { paper_bgcolor: '#fff', plot_bgcolor: '#fff', font: { family: 'DM Sans, sans-serif', size: 12, color: '#526575' },
+  return { paper_bgcolor: '#101821', plot_bgcolor: '#101821', font: { family: 'Inter Tight, sans-serif', size: 13, color: '#a5b3c2' },
     margin: { t: small ? 12 : 36, r: 16, b: 44, l: 59 },
-    xaxis: { title: 'Arduino time (s)', gridcolor: '#edf1f4', zeroline: false },
-    yaxis: { title: y, gridcolor: '#edf1f4', zeroline: false },
+    xaxis: { title: 'Arduino time (s)', gridcolor: '#293747', zeroline: false },
+    yaxis: { title: y, gridcolor: '#293747', zeroline: false },
     legend: { orientation: 'h', x: 0, y: 1.17 }, hovermode: 'x unified' };
 }
 
@@ -90,7 +94,7 @@ async function paint() {
   status('metric-count', String(last[2]));
   status('metric-pwm', fmt(last[1]));
   status('metric-time', fmt(last[0] / 1000, 2));
-  const live = r.kind === 'usb' && mode === 'experiment';
+  const live = r.kind === 'usb' && ['experiment', 'manual', 'rpm'].includes(mode);
   status('data-source', live ? 'Live USB · measuring now' : r.kind === 'bench' ? 'Recorded bench run · not live' : r.kind === 'usb' ? 'Saved USB capture · not live' : 'Imported recording · not live');
   $('data-source').className = 'source-badge' + (live ? ' live' : '');
   const body = $('raw-rows'); body.replaceChildren();
@@ -114,16 +118,23 @@ async function paint() {
   const time = r.rows.map(v => v[0] / 1000);
   const traces = speed ? [
     { type: 'scatter', mode: 'markers', x: pick(time), y: pick(speed.rpm_raw), name: 'Raw interval RPM', marker: { color: '#b7c8d0', size: 3, opacity: .6 } },
-    { type: 'scatter', mode: 'lines', x: pick(time), y: pick(speed.rpm_display), name: `Measured · ${$('display-window').value} ms display`, line: { color: '#087f78', width: 2.4 } }
+    { type: 'scatter', mode: 'lines', x: pick(time), y: pick(speed.rpm_display), name: `Measured · ${$('display-window').value} ms display`, line: { color: '#7fe0ff', width: 2.4 } }
   ] : [];
-  if (model && speed) traces.push({ type: 'scatter', mode: 'lines', x: pick(time), y: pick(model.model_rpm), name: 'Candidate first-order model', line: { color: '#b47a20', width: 2.5, dash: 'dash' } });
+  if (model && speed) traces.push({ type: 'scatter', mode: 'lines', x: pick(time), y: pick(model.model_rpm), name: 'Candidate first-order model', line: { color: '#ffb36b', width: 2.5, dash: 'dash' } });
+  if (r.control?.mode === 'rpm' && r.control.telemetry?.length) traces.push({ type: 'scatter', mode: 'lines',
+    x: r.control.telemetry.map(v => v[0] / 1000), y: r.control.telemetry.map(v => v[1]), name: 'Target RPM · UNO acknowledged', line: { color: '#ffb36b', width: 2, dash: 'dash', shape: 'hv' } });
+  updateLiveReadout(r, speed, live);
+  status('chart-caption', r.control ? (r.control.mode === 'rpm'
+    ? 'Teal: speed from raw encoder counts. Amber: target reported by the UNO. The display window smooths only the plotted measurement.'
+    : 'Teal: speed from raw encoder counts. PWM changes are recorded in the lower plot. Use a separate fixed step experiment for plant identification.')
+    : 'Pale points show individual count-interval speeds. The teal line uses the selected trailing display window. The gold model is fitted to raw interval measurements, not to the smoothed display.');
   const speedLayout = layout('Wheel speed (RPM)');
   if (!speed) speedLayout.annotations = [{ text: 'Enter or calibrate counts per revolution to calculate RPM.', xref: 'paper', yref: 'paper', x: .5, y: .5, showarrow: false }];
   if (model) speedLayout.shapes = [{ type: 'rect', x0: model.step_time, x1: model.step_time + model.fit_seconds, y0: 0, y1: 1, yref: 'paper', fillcolor: '#f0c66c', opacity: .08, line: { width: 0 } }];
   for (const id of ['speed-chart', 'pwm-chart']) if ($(id).querySelector('p')) $(id).replaceChildren();
   await Promise.all([
     Plotly.react('speed-chart', traces, speedLayout, plotConfig),
-    Plotly.react('pwm-chart', [{ type: 'scatter', mode: 'lines', x: pick(time), y: pick(r.rows.map(v => v[1])), name: 'Reported PWM', line: { color: '#41637b', shape: 'hv', width: 2 } }], layout('PWM (%)', true), plotConfig)
+    Plotly.react('pwm-chart', [{ type: 'scatter', mode: 'lines', x: pick(time), y: pick(r.rows.map(v => v[1])), name: 'Reported PWM', line: { color: '#9abed8', shape: 'hv', width: 2 } }], layout('PWM (%)', true), plotConfig)
   ]);
   if (ticket !== renderTicket) return;
   controls();
@@ -132,11 +143,16 @@ async function paint() {
 async function analyse() {
   const r = current();
   clearModel();
+  if (r?.control) {
+    clearModel('This is a control session, not a fixed open-loop step. Record a separate Step experiment to identify K and τ.');
+    await paint(); return;
+  }
   if (!r || !validCpr() || !estimateFn) { await paint(); return; }
   try {
     const fitSeconds = Number($('fit-window').value);
     if (!Number.isFinite(fitSeconds) || fitSeconds < .5 || fitSeconds > 60) throw Error('Choose a fitting window between 0.5 and 60 seconds.');
     model = JSON.parse(estimateFn(JSON.stringify({ rows: r.rows, cpr: profile().counts_per_rev, fit_seconds: fitSeconds, complete: r.complete, malformed: r.malformed })));
+    controllerModel = { K: model.K, tau: model.tau };
     const source = profile().calibration_source;
     if (source === 'manual') model.warnings.unshift('Counts per revolution is a manual estimate; absolute RPM and K inherit its calibration error.');
     if (source === 'unknown') model.warnings.unshift('Calibration source is unspecified. Verify counts per output-shaft revolution before using RPM or gain.');
@@ -187,6 +203,8 @@ function finishCapture(complete, reason) {
   } else {
     const r = current();
     if (r && r.kind === 'usb') { r.complete = complete; r.reason = reason; r.profile = profile(); }
+    if (r?.control) status('control-status', reason + ' Session retained below; download CSV to keep it.');
+    document.querySelector('.motor-visual').classList.remove('running');
     status('capture-status', reason + ' Raw timestamps and counts are retained. Download CSV to keep them.');
   }
   refreshRecordings(); controls();
@@ -195,17 +213,35 @@ function finishCapture(complete, reason) {
 
 function onLine(line) {
   for (const waiter of [...waiterSet]) waiter.line(line);
-  if (line === '# READY MOTOR_LAB_V2') {
-    if (firmwareReady && capturing()) finishCapture(false, 'Arduino restarted during capture.');
+  const identity = line.match(/^# READY MOTOR_LAB_V([23])$/);
+  if (identity) {
+    if (firmwareReady && capturing()) { operation++; finishCapture(false, 'Arduino restarted during capture.'); }
+    firmwareVersion = Number(identity[1]);
     firmwareReady = true; clearInterval(probe); probe = null;
-    status('connection-status', 'Arduino connected · Motor Lab V2 · 115200 baud. Ready when you are.');
+    status('connection-status', `Arduino connected · Motor Lab V${firmwareVersion} · 115200 baud. Ready when you are.`);
+    if (firmwareVersion < 3) status('control-status', 'V2 connected. Calibration and step capture work; upload V3 once for Manual PWM and Hold RPM.');
+    else status('control-status', 'V3 ready. Calibrate or load your motor profile, choose a mode, then Start.');
     controls(); return;
+  }
+  if (line.startsWith('# CONTROL ')) {
+    const point = parseControl(line);
+    if (point && ['manual', 'rpm'].includes(mode) && current()?.control) {
+      const telemetry = current().control.telemetry;
+      if (!telemetry.length || point[0] > telemetry.at(-1)[0]) telemetry.push(point);
+      dirty = true;
+    }
+    return;
   }
   if (/^#\s*FINISHED\b/i.test(line)) {
     if (capturing()) finishCapture(true, 'Experiment completed normally.');
     return;
   }
-  if (/^#\s*(STOPPED|WATCHDOG|ERROR)\b/i.test(line)) {
+  if (/^#\s*ERROR\b/i.test(line)) {
+    if (capturing()) { finishCalibration = false; void requestStop(line.replace(/^#\s*/, '')); }
+    else status('connection-status', line.slice(2));
+    return;
+  }
+  if (/^#\s*(STOPPED|WATCHDOG)\b/i.test(line)) {
     if (capturing()) finishCapture(false, line.replace(/^#\s*/, ''));
     else if (line.startsWith('# ERROR')) status('connection-status', line.slice(2));
     return;
@@ -238,6 +274,7 @@ function onLine(line) {
 
 async function requestStop(reason = 'Stopped by user.') {
   if (!connection || !capturing()) return;
+  operation++;
   const wasCalibration = mode === 'calibration';
   if (wasCalibration && !finishCalibration) status('cal-status', reason);
   try { await connection.send('x'); }
@@ -249,7 +286,8 @@ async function requestStop(reason = 'Stopped by user.') {
 }
 
 async function lostConnection(reason = 'USB disconnected.') {
-  firmwareReady = false; connected = false;
+  operation++; firmwareVersion = 0; firmwareReady = false; connected = false;
+  document.querySelector('.motor-visual').classList.remove('running');
   clearInterval(heartbeat); clearInterval(probe);
   for (const waiter of waiterSet) waiter.cancel(); waiterSet.clear();
   if (capturing()) { finishCalibration = false; finishCapture(false, reason); }
@@ -265,13 +303,13 @@ $('connect').addEventListener('click', async () => {
   try {
     connection = new MotorConnection(navigator.serial, { onLine, onDisconnect: () => { void lostConnection(); }, onInvalid: message => status('connection-status', message) });
     await connection.connect(); connected = true;
-    status('connection-status', firmwareReady ? 'Arduino connected · Motor Lab V2 · ready.' : 'Connected. Waiting for the supplied Motor Lab V2 sketch to identify itself…');
+    status('connection-status', firmwareReady ? 'Arduino connected · motor bench ready.' : 'Connected. Waiting for the supplied Motor Lab V3 (or V2 measurement) sketch to identify itself…');
     probingStarted = Date.now();
     if (!firmwareReady) probe = setInterval(() => {
       if (firmwareReady) { clearInterval(probe); return; }
       if (Date.now() - probingStarted > 8000) {
         clearInterval(probe);
-        status('connection-status', 'Port opened, but Motor Lab V2 was not detected. Upload the supplied sketch once, close Serial Monitor, then reconnect. Motor controls remain disabled.');
+        status('connection-status', 'Port opened, but Motor Lab V3/V2 was not detected. Upload the supplied sketch once, close Serial Monitor, then reconnect. Motor controls remain disabled.');
       } else connection?.send('?').catch(error => { void lostConnection(error.message); });
     }, 1800);
     heartbeat = setInterval(() => {
@@ -293,19 +331,22 @@ $('start-experiment').addEventListener('click', async () => {
     status('capture-status', 'Use a PWM percentage above zero and at most 100, and a whole run time of 1..60 seconds.'); return;
   }
   mode = 'configuring'; controls();
+  const token = ++operation;
   try {
     const duty = Math.round(pwm * 255 / 100);
-    await requestAck('p' + duty, '# PWM ' + duty);
-    await requestAck('d' + seconds * 1000, '# DURATION ' + seconds * 1000);
+    await configure([['p' + duty, '# PWM ' + duty], ['d' + seconds * 1000, '# DURATION ' + seconds * 1000]], token);
     const r = { name: profile().motor_name + ' · USB ' + new Date().toLocaleTimeString(), kind: 'usb',
       rows: [], complete: false, malformed: 0, profile: profile(), reason: '', timestamp: new Date().toISOString() };
     recordings.push(r); selected = recordings.length - 1; mode = 'experiment';
     clearModel('Recording raw measurements. The model is estimated after the capture ends.');
     refreshRecordings(); controls();
-    await connection.send('s');
+    await requestAck('s', '# MODE EXPERIMENT');
+    if (token !== operation) return;
     status('capture-status', 'Recording baseline, then the PWM step. Keep this tab visible.');
   } catch (error) {
-    mode = 'idle'; status('capture-status', 'Experiment was not started: ' + errorMessage(error)); controls();
+    if (token !== operation) return;
+    await requestStop('Could not start: ' + errorMessage(error));
+    status('capture-status', 'Experiment start failed: ' + errorMessage(error)); controls();
   }
 });
 
@@ -333,11 +374,12 @@ $('manual-calibrate').addEventListener('click', async () => {
 });
 
 async function loadLog(text, name, kind) {
+  if (capturing()) throw Error('Stop the current session before loading a recording.');
   const parsed = JSON.parse(parseFn(text));
   const firstNew = recordings.length;
   const metadata = parsed.metadata;
   const motorProfile = metadata.profile || { motor_name: name, counts_per_rev: null, calibration_source: 'unknown', notes: 'Imported file has no calibration metadata. Enter a verified value or calibrate before using RPM.' };
-  parsed.runs.forEach((r, i) => recordings.push({ ...r, name: `${name} · run ${i + 1}`, kind, profile: { ...motorProfile }, timestamp: metadata.captured_at || null }));
+  parsed.runs.forEach((r, i) => recordings.push({ ...r, name: `${name} · run ${i + 1}`, kind, control: readControlMetadata(metadata.control), profile: { ...motorProfile }, timestamp: metadata.captured_at || null }));
   selected = firstNew + parsed.selected;
   setProfile(current().profile); refreshRecordings();
   status('import-status', `${parsed.runs.length} continuous capture(s) found; ${parsed.skipped} non-data/malformed line(s) excluded. ${current().complete ? 'Selected a normally completed capture.' : 'Selected capture is incomplete.'}`);
@@ -374,7 +416,7 @@ function download(name, content, type = 'text/plain;charset=utf-8') {
 function slug() { return profile().motor_name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 60) || 'motor'; }
 $('download-csv').addEventListener('click', () => {
   const r = current(); if (!r) return;
-  const metadata = { profile: profile(), captured_at: r.timestamp, complete: r.complete, source: r.kind,
+  const metadata = { profile: profile(), captured_at: r.timestamp, complete: r.complete, source: r.kind, control: r.control || null,
     note: 'Raw counts and Arduino timestamps. Recalculate RPM with the selected profile; no logged speed is treated as ground truth.' };
   const text = '# metadata ' + JSON.stringify(metadata) + '\n' + 'time_ms,pwm_percent,count_A\n' + r.rows.map(row => row.join(',')).join('\n') + '\n' + (r.complete ? '# Finished\n' : '# Stopped: partial capture\n');
   download(slug() + '-raw.csv', text, 'text/csv;charset=utf-8');
@@ -417,6 +459,7 @@ async function startPython() {
     await python.runPythonAsync(await response.text());
     inspectFn = python.globals.get('inspect_json'); estimateFn = python.globals.get('estimate_json');
     parseFn = python.globals.get('parse_capture_json'); calibrateFn = python.globals.get('calibrate_json');
+    suggestFn = python.globals.get('suggest_pi_json');
     status('runtime-status', 'Python ready · calibration, speed and model calculations run locally.');
   } catch (error) {
     python = null; status('runtime-status', 'Measurement tools could not start: ' + errorMessage(error));
@@ -430,3 +473,151 @@ status('browser-support', 'serial' in navigator && window.isSecureContext
   ? 'Web Serial is available. Upload the supplied sketch once, then close Arduino IDE Serial Monitor before connecting.'
   : 'Direct USB is unavailable in this browser/context. Import and analyse a recording here, or use a supported desktop browser over HTTPS.');
 controls(); void startPython();
+
+
+function controlUI() {
+  const active = mode === 'manual' || mode === 'rpm';
+  const ready = connected && firmwareReady && firmwareVersion >= 3 && mode === 'idle' && Boolean(python) && validCpr();
+  $('start-control').disabled = !ready;
+  $('apply-control').disabled = !active || applying;
+  $('control-stop').disabled = !connected || !capturing();
+  for (const id of ['mode-manual', 'mode-rpm', 'control-limit', 'control-duration', 'control-kp', 'control-ki', 'import-model']) $(id).disabled = capturing();
+  for (const id of ['drive-pwm', 'drive-slider']) $(id).disabled = capturing() && mode !== 'manual';
+  $('target-rpm').disabled = capturing() && mode !== 'rpm';
+  document.querySelectorAll('[data-drive]').forEach(button => { button.disabled = capturing() && mode !== 'manual'; });
+  $('suggest-pi').disabled = capturing() || !suggestFn || !(model || controllerModel);
+  $('start-control').textContent = controlMode === 'manual' ? 'Start manual control' : 'Start RPM control';
+  $('apply-control').textContent = controlMode === 'manual' ? 'Apply PWM' : 'Apply target RPM';
+  const savedControl = current()?.control;
+  status('control-badge', active ? (mode === 'manual' ? 'Live · Manual PWM' : 'Live · PI speed control') : savedControl ? 'Saved session · not live' : 'Motor stopped');
+  $('control-badge').className = 'source-badge' + (active ? ' live' : '');
+  $('drive-slider').max = $('control-limit').value || '255';
+}
+function chooseControl(next) {
+  if (capturing()) return;
+  controlMode = next;
+  $('mode-manual').setAttribute('aria-pressed', String(next === 'manual'));
+  $('mode-rpm').setAttribute('aria-pressed', String(next === 'rpm'));
+  $('manual-command').hidden = next !== 'manual';
+  $('rpm-command').hidden = next !== 'rpm';
+  controls();
+}
+function syncDrive(value) {
+  $('drive-pwm').value = value; $('drive-slider').value = value;
+  const n = Number(value);
+  status('drive-percent', Number.isFinite(n) && n >= 0 && n <= 255 ? fmt(n * 100 / 255, 1) + '% duty' : 'Use 0–255');
+}
+function updateLiveReadout(r, speed, live) {
+  const rpm = speed?.latest_rpm;
+  status('hero-rpm', Number.isFinite(rpm) ? fmt(rpm, 1) + ' RPM' : '— RPM');
+  status('hero-state', live ? 'LIVE ENCODER FEEDBACK' : 'SAVED RESPONSE · NOT LIVE');
+  const spinning = live && Number.isFinite(rpm) && rpm > 0;
+  const visual = document.querySelector('.motor-visual');
+  visual.classList.toggle('running', spinning);
+  visual.style.setProperty('--wheel-period', Number.isFinite(rpm) ? Math.max(.12, 60 / Math.max(1, rpm)) + 's' : '3s');
+  const duty = Math.round(r.rows.at(-1)[1] * 255 / 100);
+  $('speed-dial').style.setProperty('--drive-angle', (duty / 255 * 290) + 'deg');
+  status('control-rpm', Number.isFinite(rpm) ? fmt(rpm, 1) : '—');
+  status('control-duty', duty + ' / 255');
+  const point = r.control?.telemetry?.at(-1);
+  const target = r.control?.mode === 'rpm' && point ? point[1] : null;
+  status('control-error', target !== null && Number.isFinite(rpm) ? fmt(target - rpm, 1) : '—');
+  let feedback = live ? 'Live speed is calculated from raw counts using your encoder calibration.' : 'Last captured response. Connect and Start for live measurements.';
+  if (target !== null && live) {
+    const capped = point[3] >= r.control.cap && target - (rpm || 0) > Math.max(5, target * .05);
+    feedback = capped ? 'PWM cap reached. The target may be unreachable with this supply and load; the controller will not exceed the cap.'
+      : `Target ${fmt(target, 1)} RPM · PI runs on the UNO every 100 ms. Review tracking before accepting these gains.`;
+  }
+  status('control-feedback', feedback);
+}
+async function configure(commands, token) {
+  for (const [command, expected] of commands) {
+    if (token !== operation || !connected) throw Error('Start cancelled.');
+    await requestAck(command, expected);
+    if (token !== operation || !connected) throw Error('Start cancelled.');
+  }
+}
+$('mode-manual').addEventListener('click', () => chooseControl('manual'));
+$('mode-rpm').addEventListener('click', () => chooseControl('rpm'));
+$('drive-slider').addEventListener('input', event => syncDrive(event.target.value));
+$('drive-pwm').addEventListener('input', event => syncDrive(event.target.value));
+$('control-limit').addEventListener('change', () => { controls(); });
+document.querySelectorAll('[data-drive]').forEach(button => button.addEventListener('click', () => syncDrive(button.dataset.drive)));
+$('control-stop').addEventListener('click', () => { finishCalibration = false; void requestStop(); });
+$('start-control').addEventListener('click', async () => {
+  if (!connected || firmwareVersion < 3 || capturing() || !python) return;
+  let settings;
+  try {
+    settings = controlSettings({ cap: $('control-limit').value, duration: $('control-duration').value,
+      cpr: $('cpr').value, duty: $('drive-pwm').value, target: $('target-rpm').value,
+      kp: $('control-kp').value, ki: $('control-ki').value }, controlMode);
+  } catch (error) { status('control-status', error.message); return; }
+  mode = 'configuring'; controls();
+  const token = ++operation;
+  try {
+    await configure(controlCommands(settings), token);
+    const r = { name: profile().motor_name + (controlMode === 'rpm' ? ' · PI ' : ' · Manual ') + new Date().toLocaleTimeString(),
+      kind: 'usb', rows: [], complete: false, malformed: 0, profile: profile(), timestamp: new Date().toISOString(),
+      control: { ...settings, telemetry: [] } };
+    recordings.push(r); selected = recordings.length - 1; mode = controlMode;
+    clearModel('Control recording. Use a separate fixed step to identify the plant.');
+    refreshRecordings(); controls();
+    await requestAck(controlMode === 'manual' ? 'm' : 'a', controlMode === 'manual' ? '# MODE MANUAL' : '# MODE SPEED');
+    if (token !== operation) return;
+    status('control-status', `${controlMode === 'rpm' ? 'RPM control' : 'Manual control'} started. Change the command and Apply; this session stops after ${settings.duration} seconds. Keep this tab visible.`);
+    status('capture-status', 'Recording your live control session. Raw counts and device-reported PWM appear below.');
+  } catch (error) {
+    if (token !== operation) return;
+    await requestStop('Start failed: ' + errorMessage(error));
+    status('control-status', 'Could not start control: ' + errorMessage(error));
+  }
+});
+$('apply-control').addEventListener('click', async () => {
+  if (!['manual', 'rpm'].includes(mode) || applying) return;
+  const token = operation, sessionMode = mode;
+  applying = true; controls();
+  try {
+    const cap = current().control.cap;
+    const value = sessionMode === 'manual' ? numberIn($('drive-pwm').value, 0, cap, 'PWM command', true)
+      : numberIn($('target-rpm').value, 0, 5000, 'Target RPM');
+    const command = sessionMode === 'manual' ? 'p' + value : 'r' + value.toFixed(6).replace(/\.?0+$/, '');
+    await requestAck(command, sessionMode === 'manual' ? '# PWM ' + value : '# OK r');
+    if (token !== operation || mode !== sessionMode) return;
+    status('control-status', sessionMode === 'manual' ? `UNO acknowledged PWM ${value} / 255 (${fmt(value * 100 / 255, 1)}%).` : `UNO acknowledged target ${value} RPM. Watch measured speed and tracking error.`);
+  } catch (error) {
+    if (token === operation) {
+      status('control-status', 'Command failed: ' + errorMessage(error));
+      // Validation errors do not send anything; a missing device ACK ends the session.
+      if (/acknowledge|Connection|disconnected/i.test(error.message)) await requestStop('Command acknowledgement failed.');
+    }
+  } finally { applying = false; controls(); }
+});
+$('import-model').addEventListener('change', async event => {
+  const file = event.target.files[0]; if (!file || capturing()) return;
+  try {
+    if (file.size > 64000) throw Error('Choose a model report below 64 KB.');
+    const text = await file.text();
+    if (capturing()) throw Error('Stop the current session before importing a model.');
+    const report = JSON.parse(text), fit = report.first_order_estimate;
+    if (!fit || fit.K_units !== 'RPM per PWM percentage point') throw Error('Choose a My System model report with gain in RPM per PWM percentage point.');
+    const K = numberIn(fit.K, .000001, 1000000, 'Model gain'), tau = numberIn(fit.tau, .000001, 1000000, 'Time constant');
+    const cpr = numberIn(report.profile?.counts_per_rev, .001, 10000000, 'Report counts per revolution');
+    if (validCpr() && Math.abs(cpr / profile().counts_per_rev - 1) > .01) throw Error(`Report uses ${cpr} counts/rev. Select the matching motor profile before importing this model.`);
+    if (!validCpr()) setProfile(report.profile);
+    controllerModel = { K, tau };
+    status('pi-status', `Model imported: K ${fmt(K, 4)} RPM/% and τ ${fmt(tau, 4)} s. Calibration ${cpr} counts/rev. Suggest PI to fill starting gains; importing never starts the motor.`);
+    if (fit.warnings?.length) status('pi-status', $('pi-status').textContent + ' Report notes: ' + fit.warnings.map(String).join(' '));
+    controls();
+  } catch (error) { status('pi-status', 'Import failed: ' + error.message); }
+  event.target.value = '';
+});
+$('suggest-pi').addEventListener('click', () => {
+  if (capturing() || !suggestFn || !(model || controllerModel)) return;
+  try {
+    const fit = controllerModel || model;
+    const tuning = JSON.parse(suggestFn(JSON.stringify({ K: fit.K, tau: fit.tau })));
+    $('control-kp').value = tuning.kp.toFixed(6); $('control-ki').value = tuning.ki.toFixed(6);
+    status('pi-status', `Starting PI: Kp ${fmt(tuning.kp, 4)}, Ki ${fmt(tuning.ki, 4)}. Ideal response time ${fmt(tuning.response_time, 3)} s. Gain converted from % to 0–255 duty. Test tracking on your motor; this is not verified tuning.`);
+    controls();
+  } catch (error) { status('pi-status', errorMessage(error)); }
+});

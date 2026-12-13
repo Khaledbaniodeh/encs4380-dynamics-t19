@@ -133,3 +133,18 @@ class IdentificationTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestPiStartingPoint(unittest.TestCase):
+    def test_percent_to_byte_units_and_closed_loop_time(self):
+        from python.my_system import suggest_pi
+        result = suggest_pi(2.4436119785627075, .5209470853885847)
+        self.assertAlmostEqual(result['gain_byte'], 2.4436119785627075 * 100 / 255)
+        self.assertAlmostEqual(result['kp'] / result['ki'], .5209470853885847)
+        self.assertAlmostEqual(result['gain_byte'] * result['ki'] * result['response_time'], 1)
+
+    def test_pi_invalid_inputs(self):
+        from python.my_system import suggest_pi
+        for gain, tau in [(0,1), (1,0), (float('nan'),1), (1,float('inf')), (1e-9,1)]:
+            with self.assertRaises(ValueError):
+                suggest_pi(gain, tau)
