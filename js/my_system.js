@@ -194,6 +194,12 @@ function applyCalibration(start, end, turns, method) {
 function finishCapture(complete, reason) {
   const oldMode = mode;
   mode = 'idle'; clearTimeout(captureTimer); captureTimer = null;
+  if (oldMode === 'configuring') {
+    // No new recording exists yet; never relabel a previously saved capture.
+    status('control-status', reason + ' No new session was started.');
+    status('capture-status', reason + ' Previous recordings are unchanged.');
+    refreshRecordings(); controls(); return;
+  }
   if (oldMode === 'calibration' || finishCalibration) {
     if (finishCalibration && calRows.length >= 2) {
       try { applyCalibration(calRows[0][2], calRows.at(-1)[2], calTurns, 'USB calibration.'); }
