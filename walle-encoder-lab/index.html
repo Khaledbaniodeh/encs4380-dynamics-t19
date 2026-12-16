@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2b">
+  <title>WALL.E Motor &amp; Encoder Lab · Dynamics Lab</title>
+  <link rel="stylesheet" href="../css/my-system.css">
+  <link rel="stylesheet" href="lab.css">
+  <script type="module" src="lab.mjs"></script>
+</head>
+<body class="walle">
+<a class="skip-link" href="#lab-section">Skip to laboratory</a>
+<header class="site-header">
+  <a class="brand" href="../index.html"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 30h7V7M11 30c3-16 9-22 21-22"/></svg><span>Dynamics Lab<small>ENCS4380 · TEAM T19</small></span></a>
+  <nav aria-label="Hardware labs"><a href="../index.html">Home</a><a href="../my-system.html">Arduino Motor Lab</a><a href="./" aria-current="page">WALL.E Lab</a></nav>
+</header>
+<main>
+  <section class="intro walle-intro">
+    <div><p class="eyebrow">DYNAMICS LAB / MICROMOUSE M4</p><h1>WALL.E Motor &amp;<br> <span>Encoder Lab.</span></h1><p class="lead">Capture both encoders over USB, calibrate each wheel, and collect measurements for the one-cell test.</p></div>
+    <aside class="intro-note"><p class="eyebrow">BENCH HARDWARE</p><strong>ESP32 DevKit V1</strong><p>Two N20 wheels · TB6612FNG · signed x4 quadrature</p><a href="#reports">Reports and exports</a></aside>
+  </section>
+  <section class="connection panel walle-connection" aria-label="USB connection">
+    <div><h2 id="connection-status" role="status">Disconnected</h2><p id="activity" role="status">Connect WALL.E or import a waveform.</p></div>
+    <div class="connection-actions"><button class="primary" id="connect">Connect ESP32</button><button id="disconnect" disabled>Disconnect</button><button class="stop" id="stop" disabled>Stop motors</button></div>
+  </section>
+  <nav class="bench-nav walle-nav" aria-label="WALL.E laboratory sections">
+    <a href="#overview">Overview</a><a href="#logic">Logic analyzer</a><a href="#counters">Interrupt vs PCNT</a><a href="#calibration">Calibration</a><a href="#motors">Motor tests</a><a href="#odometry">Odometry</a><a href="#distance">Distance test</a><a href="#reports">Reports</a>
+  </nav>
+  <div id="lab-section">
+  <section class="panel lab-section" id="overview">
+    <div class="section-heading"><div><p class="eyebrow">GET STARTED</p><h2>Prepare the bench</h2></div><span class="source-badge" id="source">Disconnected</span></div>
+    <ol class="lab-steps">
+      <li><strong>Verify wiring.</strong> Check encoder supply and 3.3 V logic, common ground, GPIO36 divider, and the STBY pull-down. Disable motor power for manual rotation.</li>
+      <li><strong>Flash and connect.</strong> Use the ESP32 sketch, close Serial Monitor, and open this page in desktop Chrome or Edge through HTTPS or localhost.</li>
+      <li><strong>Prepare powered tests.</strong> Verify motor supply and load limits independently, keep the physical motor-power switch reachable, and monitor the battery independently of the estimated ADC.</li>
+    </ol>
+    <label class="lab-check"><input type="checkbox" id="bench-ready"> I have checked the motor power cutoff, supply limits, independent battery monitoring and test area.</label>
+    <p class="hint">Each powered test consumes a fresh arm command. The separate motor-power switch is the emergency stop. USB Stop and the MCU heartbeat are secondary controls. PWM limiting does not limit current.</p>
+  </section>
+  <section class="panel lab-section" id="logic" hidden>
+    <p class="eyebrow">M4 / ENCODER SIGNALS</p><h2>Digital Logic Analyzer</h2>
+    <p>Observe real digital HIGH/LOW transitions at microsecond timestamps. Capture cannot establish voltage amplitude, rise or fall time, overshoot, or electrical noise. Ask the instructor whether digital evidence can substitute for the requested oscilloscope measurement.</p>
+    <div class="lab-fields">
+      <div><label for="capture-mask">Encoder channels</label><select id="capture-mask"><option value="3">Both wheels</option><option value="1">Left A/B</option><option value="2">Right A/B</option></select></div>
+      <div><label for="capture-ms">Capture duration (ms)</label><input id="capture-ms" type="number" min="5" max="3000" value="200"></div>
+      <div><label for="time-scale">View width (ms, 0 = entire capture)</label><input id="time-scale" type="number" min="0" step="any" value="0"></div>
+    </div>
+    <div class="button-row lab-actions"><button class="primary" id="capture" data-live>Start single capture</button><button id="capture-stop" data-live>Stop capture</button><button id="capture-drive" data-live>Capture with motor settings</button><button id="wave-clear">Clear</button><label class="file-button">Import waveform CSV<input id="wave-import" type="file" accept=".csv,text/csv"></label></div>
+    <p class="capture-status" id="wave-status" role="status">No capture. Turn the wheel by hand or explicitly start a powered capture.</p>
+    <div class="button-row"><button id="zoom-in">Zoom in</button><button id="zoom-out">Zoom out</button><button id="pan-left">Pan left</button><button id="pan-right">Pan right</button><button id="zoom-reset">Fit capture</button><button data-export="wave">Waveform CSV</button></div>
+    <canvas class="lab-chart wave-chart" id="wave-chart" aria-label="Encoder digital step waveforms" role="img"></canvas>
+    <p class="hint">Interrupt latency, event rate, and finite buffering limit capture accuracy. Drag the plot to pan. Metrics describe the captured prefix if the buffer fills.</p>
+    <div id="wave-metrics" class="table-scroll"></div>
+  </section>
+  <section class="panel lab-section" id="counters" hidden>
+    <p class="eyebrow">M4 / COUNTER VALIDATION</p><h2>Interrupt vs PCNT</h2>
+    <p>Both methods observe the same A/B pairs with signed x4 counting. Reset with wheels at rest. Compare at several PWM levels using Motor tests, including the highest independently verified safe operating speed.</p>
+    <div class="button-row lab-actions"><button id="counter-reset" data-live>Reset counters</button><button data-export="comparison">Comparison CSV</button></div>
+    <div id="counter-table" class="table-scroll" aria-live="off"></div>
+    <canvas class="lab-chart" id="counter-chart" aria-label="Interrupt and PCNT cumulative counts" role="img"></canvas>
+    <p class="hint">Percentage uses the magnitude of PCNT as the denominator. Samples share one reported time with small snapshot skew. Dotted lines are PCNT.</p>
+  </section>
+  <section class="panel lab-section" id="calibration" hidden>
+    <p class="eyebrow">M4 / MEASUREMENT SCALE</p><h2>Wheel calibration</h2>
+    <div class="lab-columns">
+      <div><h3>Counts per wheel revolution</h3><p>Keep motor power off. Mark the wheel, capture a baseline, turn a known number of full revolutions, then record at rest.</p>
+        <div class="field-pair"><div><label for="cal-wheel">Wheel</label><select id="cal-wheel"><option value="0">Left</option><option value="1">Right</option></select></div><div><label for="cal-turns">Reference revolutions</label><input id="cal-turns" value="5" type="number" min="1" step="1"></div></div>
+        <label for="theoretical">Optional verified theoretical x4 counts/rev</label><input type="number" id="theoretical" min="0.001" step="any">
+        <div class="button-row lab-actions"><button id="cpr-start" data-live>Take baseline</button><button id="cpr-finish" data-live>Record revolution trial</button></div>
+      </div>
+      <div><h3>Ticks per millimeter</h3><p>With motor output off, push the robot straight along a 1 m ruler five times. Take a new baseline at rest for each trial.</p>
+        <label for="cal-distance">Measured reference distance (mm)</label><input type="number" min="1" id="cal-distance" value="1000">
+        <div class="button-row lab-actions"><button id="mm-start" data-live>Take baseline</button><button id="mm-finish" data-live>Record distance trial</button></div>
+      </div>
+    </div>
+    <p class="capture-status" id="cal-status" role="status">No trials recorded.</p>
+    <div id="cal-table" class="table-scroll"></div>
+    <div class="button-row lab-actions"><button id="apply-calibration">Use accepted calibration</button><button data-export="cpr">Revolutions CSV</button><button data-export="ticks">1 m trials CSV</button></div>
+    <details open><summary>Calibration profile and geometry</summary>
+      <div class="lab-fields">
+        <div><label for="profile-name">Profile name</label><input id="profile-name" maxlength="80"></div>
+        <div><label for="cpr-left">Left counts/rev</label><input id="cpr-left" type="number" step="any" min="0"></div>
+        <div><label for="cpr-right">Right counts/rev</label><input id="cpr-right" type="number" step="any" min="0"></div>
+        <div><label for="ticks-left">Left ticks/mm</label><input id="ticks-left" type="number" step="any" min="0"></div>
+        <div><label for="ticks-right">Right ticks/mm</label><input id="ticks-right" type="number" step="any" min="0"></div>
+        <div><label for="wheel-diameter">Wheel diameter (mm, reference)</label><input id="wheel-diameter" type="number" step="any" min="0"></div>
+        <div><label for="track">Measured track width (mm)</label><input id="track" type="number" step="any" min="0"></div>
+        <div><label for="sign-left">Left encoder forward sign</label><select id="sign-left"><option value="1">+1</option><option value="-1">−1</option></select></div>
+        <div><label for="sign-right">Right encoder forward sign</label><select id="sign-right"><option value="1">+1</option><option value="-1">−1</option></select></div>
+      </div>
+      <div class="button-row lab-actions"><button id="save-profile">Save profile locally</button><button data-export="profile">Profile JSON</button><label class="file-button">Import profile JSON<input id="profile-import" type="file" accept=".json,application/json"></label></div>
+    </details>
+  </section>
+  <section class="panel lab-section" id="motors" hidden>
+    <p class="eyebrow">M4 / OPEN-LOOP EXPERIMENTS</p><h2>Motor characterization</h2>
+    <p>Use comparable loads and battery conditions. The lab limits 20 kHz, 8-bit PWM to 127 / 255. The dead-zone run returns to rest before every trial.</p>
+    <div class="lab-fields">
+      <div><label for="motor-select">Motor selection</label><select id="motor-select"><option value="3">Both motors</option><option value="1">Left motor</option><option value="2">Right motor</option></select></div>
+      <div><label for="motor-direction">Driver direction</label><select id="motor-direction"><option value="1">Forward (IN1 HIGH)</option><option value="-1">Reverse (IN2 HIGH)</option></select></div>
+      <div><label for="pwm">Manual duty byte (1–127)</label><input id="pwm" type="number" min="1" max="127" value="120"></div>
+      <div><label for="motor-ms">Duration per level (ms)</label><input id="motor-ms" type="number" min="1500" max="8000" value="3000" step="100"></div>
+      <div><label for="levels">Sweep levels (duty bytes)</label><input id="levels" value="35, 55, 75, 95, 120, 127" maxlength="48"></div>
+    </div>
+    <div class="button-row lab-actions"><button class="primary" id="manual-run" data-live>Run manual PWM</button><button id="sweep-run" data-live>Start automatic sweep</button><button id="dead-run" data-live>Start dead-zone test</button></div>
+    <p class="capture-status" id="motor-status" role="status">No runs. The physical cutoff must remain reachable.</p>
+    <p class="hint">Each pulse has a firmware deadline and per-wheel no-progress timeout. A dead-zone onset is the first tested PWM with consistent motion on that wheel, under this load.</p>
+    <canvas class="lab-chart" id="speed-chart" aria-label="Live wheel speed versus time" role="img"></canvas>
+    <canvas class="lab-chart" id="pwm-chart" aria-label="Steady-state wheel speed versus PWM" role="img"></canvas>
+    <div class="button-row"><button data-export="motor">Motor summary CSV</button><button data-export="raw">Raw motor samples CSV</button><button data-export="dead">Dead-zone CSV</button><button data-image="pwm-chart">Save speed–PWM PNG</button></div>
+    <div id="motor-table" class="table-scroll"></div>
+  </section>
+  <section class="panel lab-section" id="odometry" hidden>
+    <p class="eyebrow">M4 / ENCODER-ONLY POSE</p><h2>Differential-drive odometry</h2>
+    <p>Save per-wheel ticks/mm, encoder signs and measured track width in <a href="#calibration">Calibration</a>. Pose is relative to the last reset. Wheel slip and small geometry errors accumulate over distance.</p>
+    <div class="button-row lab-actions"><button id="pose-reset">Reset pose</button><button data-export="odometry">Odometry CSV</button></div>
+    <p class="capture-status" id="pose-status">Waiting for valid calibration and telemetry.</p>
+    <div class="lab-columns"><canvas class="lab-chart" id="path-chart" aria-label="Estimated planar trajectory in millimeters" role="img"></canvas><canvas class="lab-chart" id="heading-chart" aria-label="Estimated heading versus time" role="img"></canvas></div>
+  </section>
+  <section class="panel lab-section" id="distance" hidden>
+    <p class="eyebrow">M4 / ONE CELL</p><h2>180 mm acceptance test</h2>
+    <p>Run your team’s encoder-based motion routine, then measure travel with a ruler. Capture the baseline and end counts around an external run, or use the firmware adapter when the team has implemented it.</p>
+    <div class="lab-fields">
+      <div><label for="target-mm">Target (mm)</label><input id="target-mm" type="number" min="1" value="180"></div>
+      <div><label for="test-pwm">Cruise PWM byte</label><input id="test-pwm" type="number" min="1" max="127" value="120"></div>
+      <div><label for="approach">Approach PWM byte</label><input id="approach" type="number" min="1" max="127" value="75"></div>
+      <div><label for="actual-mm">Ruler measurement (mm)</label><input id="actual-mm" type="number" min="0" step="any"></div>
+    </div>
+    <p id="target-ticks" class="hint"></p>
+    <div class="button-row lab-actions"><button id="external-start" data-live>Baseline external run</button><button id="external-end" data-live>Capture end counts</button><button id="distance-run" data-live>Start team adapter</button></div>
+    <label class="lab-check"><input type="checkbox" id="external-confirm"> I observed the external routine stop by encoder count.</label>
+    <div class="button-row"><button id="record-trial">Record ruler result</button><button data-export="distance">Acceptance report CSV</button></div>
+    <p class="capture-status" id="distance-status" role="status">No trials. Each 180 mm pass must be within ±5 mm. Five consecutive passes are required.</p>
+    <div id="distance-table" class="table-scroll"></div>
+  </section>
+  <section class="panel lab-section" id="reports" hidden>
+    <p class="eyebrow">M4 / LABORATORY RECORD</p><h2>Export measurements</h2>
+    <p>Session measurements stay in this tab until you export them. The calibration profile is saved separately in this browser.</p>
+    <div class="button-row lab-actions"><button class="primary" data-export="report">Consolidated M4 report JSON</button><button data-export="wave">Waveform CSV</button><button data-export="comparison">Comparison CSV</button><button data-export="cpr">Revolutions CSV</button><button data-export="ticks">1 m trials CSV</button><button data-export="motor">PWM summary CSV</button><button data-export="raw">Raw motor samples CSV</button><button data-export="dead">Dead zone CSV</button><button data-export="odometry">Odometry CSV</button><button data-export="distance">Acceptance CSV</button><button data-export="profile">Profile JSON</button></div>
+  </section>
+  </div>
+</main>
+<footer>ENCS4380 · Team T19 · WALL.E diagnostic laboratory</footer>
+</body>
+</html>
