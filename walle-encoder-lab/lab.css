@@ -1,0 +1,37 @@
+.walle-intro { grid-template-columns: minmax(0, 1fr) minmax(210px, 300px); }
+.walle-intro h1 span { color: var(--teal); }
+.walle-connection { position: sticky; top: 0; z-index: 5; box-shadow: 0 6px 22px #17293b1a; padding-block: 12px; }
+.walle-nav { margin: 18px 0; }
+.lab-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 0 16px; }
+.lab-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+.lab-actions { margin: 18px 0; }
+.lab-check { display: flex; align-items: flex-start; gap: 9px; font-weight: 500; }
+.lab-check input { width: 18px; height: 18px; min-height: 0; accent-color: var(--teal); flex: none; margin: 1px 0; }
+.lab-chart { display: block; width: 100%; height: 280px; margin-block: 16px; border: 1px solid var(--border); border-radius: 8px; background: #fcfdfd; }
+.wave-chart { height: 305px; touch-action: pan-y; cursor: grab; }
+.lab-steps { padding-left: 22px; max-width: 850px; }
+.lab-steps li { margin: 9px 0; }
+.lab-section .table-scroll { margin-top: 15px; }
+.lab-section td button { min-height: 32px; padding: 4px 8px; }
+.walle .lab-section { scroll-margin-top: 115px; }
+.walle .connection-actions { max-width: none; }
+@media(max-width: 760px) {
+  .walle-intro, .lab-columns { grid-template-columns: 1fr; gap: 18px; }
+  .walle-intro br { display: none; }
+  .walle .connection-actions { justify-content: flex-start; }
+}
+@media(max-width: 450px) {
+  .walle .connection-actions { gap: 5px; }
+  .walle .connection-actions button { padding-inline: 8px; font-size: 12px; }
+  .walle .lab-section { scroll-margin-top: 155px; }
+}
+.walle-nav { flex-wrap: wrap; gap: 8px 12px; }
+.walle-nav a { padding: 5px 9px; border-radius: 4px; white-space: normal; }
+.walle-nav a[aria-current] { background: #1c3545; color: #bbf0ff; }
+.walle-intro > div { min-width: 0; }
+.lab-chart { background: #0e1822; }
+@media(max-width: 760px) {
+  .walle .walle-intro { min-height: 0; }
+  .walle .walle-intro h1 { font-size: clamp(35px, 9vw, 66px); }
+  .walle-intro .intro-note { padding-left: 15px; }
+}

@@ -33,9 +33,11 @@ Each Control part should be added to this table when its implementation, trackin
 
 ## My System: live motor bench — 13 December 2026
 
+Open the [WALL.E Motor & Encoder Lab](walle-encoder-lab/) from the homepage or the My System hardware-lab switch. It uses the ESP32 DevKit V1 for dual quadrature capture, interrupt/PCNT comparison, wheel calibration, motor tests, odometry, and M4 acceptance evidence. Use the [setup and experiment guide](walle-encoder-lab/README.md) for the dedicated Arduino-ESP32 sketch, Web Serial, safety checks, and the robotics mirror instructions.
+
 [Open My System](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/my-system.html).
 A separate dark interface follows the homepage's typography and cyan/amber
-palette. The homepage itself and completed HW1/P1–P4 files are unchanged.
+palette. Both motor labs are available from the homepage.
 
 - **Manual PWM:** command raw duty 0–255; start at 65 and Apply 127 during the
   same session. Percentages remain explicit: 127 is 49.8%, not 127 RPM.
