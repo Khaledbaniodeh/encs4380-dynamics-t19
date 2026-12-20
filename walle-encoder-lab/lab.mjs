@@ -458,7 +458,7 @@ function motorSettings(withLevels) {
   const mask = Number(get('motor-select'));
   const direction = Number(get('motor-direction'));
   const duration = field('motor-ms', 1500, 8000, 'Test duration', true);
-  const duty = field('pwm', 1, 127, 'PWM duty byte', true);
+  const duty = field('pwm', 1, 180, 'PWM duty byte', true);
   return { mask, direction, duration, duty, levels: withLevels ? pwmLevels(get('levels')) : [duty] };
 }
 function duties(settings, duty) { return [settings.mask & 1 ? duty : 0, settings.mask & 2 ? duty : 0]; }
