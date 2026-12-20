@@ -85,7 +85,12 @@ test('strict serial and CSV field safety', () => {
   assert.deepEqual(parseLine('H,1,WALLE,1,1,0').fields,[1,'WALLE',1,1,0]);
   assert.equal(parseLine('H,1,UNO,1,1,0'),null);
   assert.equal(parseLine('T,1,2,-3,4,5,6,7,8,0,127,1250').fields[2],-3);
-  for (const bad of ['toString,1','E,10,16','E,,1','T,1,2,3','A,7,RUN,128,0','R,1,elapsed,Infinity,0,0,0,0']) {
+  for (const pwm of [127, 128, 130, 180]) {
+    assert.deepEqual(parseLine(`A,7,RUN,${pwm},0`).fields,[7,'RUN',pwm,0]);
+    assert.deepEqual(parseLine(`T,1,2,-3,4,5,6,7,8,${pwm},${pwm},1250`).fields.slice(8,10),[pwm,pwm]);
+  }
+  for (const bad of ['toString,1','E,10,16','E,,1','T,1,2,3','A,7,RUN,181,0',
+    'T,1,2,-3,4,5,6,7,8,181,0,1250','R,1,elapsed,Infinity,0,0,0,0']) {
     assert.equal(parseLine(bad),null);
   }
   assert.equal(tableCsv(['range','note'], [{ range:-2,note:'=1+1' }]), 'range,note\n-2,"\'=1+1"\n');
