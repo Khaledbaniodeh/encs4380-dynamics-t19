@@ -1,4 +1,4 @@
-import { LabSerial } from './serial.mjs';
+import { LabSerial } from './serial.mjs?v=180-serial-fix';
 import { chart, LEFT, RIGHT } from './chart.mjs';
 import { advancePose, calibrateTrials, CONVENTION, delta32, difference, distanceTrial, elapsed32,
   EMPTY_PROFILE, numberIn, ORIGIN, parseWaveCsv, profileFrom, pwmLevels, stats, tableCsv,
