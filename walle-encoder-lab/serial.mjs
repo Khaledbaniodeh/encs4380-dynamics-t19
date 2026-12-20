@@ -4,7 +4,7 @@ export function parseLine(line) {
   const id = s => integer(s, 1, 2147483647);
   const u32 = s => integer(s, 0, 4294967295);
   const ticks = s => integer(s, -2147483648, 2147483647);
-  const byte = s => integer(s, 0, 127);
+  const byte = s => integer(s, 0, 180);
   const flag = s => /^[01]$/.test(s ?? '');
   const token = s => /^[A-Za-z-]{1,24}$/.test(s ?? '');
   const shapes = {
