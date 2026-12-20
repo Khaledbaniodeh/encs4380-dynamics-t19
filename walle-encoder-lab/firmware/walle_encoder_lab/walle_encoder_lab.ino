@@ -12,7 +12,8 @@
 constexpr uint8_t STBY = 19, ADC_PIN = 36;
 constexpr uint8_t IN1[] = {5, 15}, IN2[] = {25, 27}, PWM[] = {26, 18};
 constexpr uint8_t ENCODER[][2] = {{34, 35}, {32, 33}};
-constexpr uint8_t MAX_PWM = 127;
+constexpr uint8_t MAX_PWM = 180;
+constexpr uint8_t MAX_DISTANCE_PWM = 127;
 constexpr uint16_t EVENT_LIMIT = 4096;
 constexpr int PCNT_LIMIT = 30000;
 constexpr uint32_t MAX_RUN_MS = 8000;
@@ -383,7 +384,7 @@ void processLine() {
     return;
 #if WALLE_TEAM_DISTANCE_ENABLED
   } else if (command("DIST", 7) && ready && !active && !captureMask && !exporting &&
-             args[0] > 0 && args[1] > 0 && args[2] > 0 && args[2] <= MAX_PWM &&
+             args[0] > 0 && args[1] > 0 && args[2] > 0 && args[2] <= MAX_DISTANCE_PWM &&
              args[3] > 0 && args[3] <= args[2] && abs(args[4]) == 1 && abs(args[5]) == 1 &&
              args[6] >= 100 && args[6] <= MAX_RUN_MS) {
     distanceMode = true;
