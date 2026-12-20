@@ -94,11 +94,11 @@
   </section>
   <section class="panel lab-section" id="motors" hidden>
     <p class="eyebrow">M4 / OPEN-LOOP EXPERIMENTS</p><h2>Motor characterization</h2>
-    <p>Use comparable loads and battery conditions. The lab limits 20 kHz, 8-bit PWM to 127 / 255. The dead-zone run returns to rest before every trial.</p>
+    <p>Use comparable loads and battery conditions. Manual bench PWM permits up to 180 / 255 at 20 kHz, 8-bit; use above 127 only after verifying the actual motor, supply, and driver limits. Sweep and distance limits remain 127. The dead-zone run returns to rest before every trial.</p>
     <div class="lab-fields">
       <div><label for="motor-select">Motor selection</label><select id="motor-select"><option value="3">Both motors</option><option value="1">Left motor</option><option value="2">Right motor</option></select></div>
       <div><label for="motor-direction">Driver direction</label><select id="motor-direction"><option value="1">Forward (IN1 HIGH)</option><option value="-1">Reverse (IN2 HIGH)</option></select></div>
-      <div><label for="pwm">Manual duty byte (1–127)</label><input id="pwm" type="number" min="1" max="127" value="120"></div>
+      <div><label for="pwm">Manual duty byte (1–180)</label><input id="pwm" type="number" min="1" max="180" value="120"></div>
       <div><label for="motor-ms">Duration per level (ms)</label><input id="motor-ms" type="number" min="1500" max="8000" value="3000" step="100"></div>
       <div><label for="levels">Sweep levels (duty bytes)</label><input id="levels" value="35, 55, 75, 95, 120, 127" maxlength="48"></div>
     </div>
