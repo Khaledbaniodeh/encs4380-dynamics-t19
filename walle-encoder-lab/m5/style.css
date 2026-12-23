@@ -65,3 +65,28 @@
 .m5-dashboard .filters{padding:12px;background:#0e1926;border-radius:8px}
 @media(max-width:1000px){.m5-dashboard main{padding:14px}.m5-dashboard .layout{grid-template-columns:175px minmax(0,1fr);gap:12px}.m5-dashboard .compact-status{grid-template-columns:repeat(3,minmax(0,1fr))}.m5-dashboard .sidebar{top:245px}.m5-dashboard .fields{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}}
 @media(max-width:700px){.m5-dashboard header,.m5-dashboard .sticky{padding:8px 12px}.m5-dashboard .layout,.m5-dashboard .layout.collapsed{grid-template-columns:minmax(0,1fr)}.m5-dashboard .sidebar{position:static}.m5-dashboard .nav{overflow:auto;flex-direction:row}.m5-dashboard .nav button{white-space:nowrap}.m5-dashboard .compact-status{grid-template-columns:repeat(2,minmax(0,1fr))}.m5-dashboard .readiness-body{grid-template-columns:1fr}.m5-dashboard .sensor-map{gap:5px}.m5-dashboard .sensor-card{padding:7px;font-size:12px}.m5-dashboard .sensor-card strong{font-size:17px}.m5-dashboard .panel{padding:12px}}
+
+/* Visual QA refinements: compact workflows and consistent field alignment. */
+.m5-dashboard .scenario-label{margin-top:14px;max-width:340px}
+.m5-dashboard .hw-details{cursor:default;padding:10px 0;margin-top:8px}
+.m5-dashboard .hw-details summary{cursor:pointer;font-weight:700;font-size:15px}
+.m5-dashboard .hw-details[open] summary{margin-bottom:10px}
+.m5-dashboard .fields{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1100px}
+.m5-dashboard #fields label{display:grid;grid-template-rows:minmax(2.6em,auto) auto auto;align-content:start}
+.m5-dashboard .experiment-mode{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+.m5-dashboard .experiment-mode>.page-heading,.m5-dashboard .experiment-mode>.readiness,.m5-dashboard .experiment-mode>#plots,.m5-dashboard .experiment-mode>#measure,.m5-dashboard .experiment-mode>#acceptance{grid-column:1/-1}
+.m5-dashboard .experiment-mode>.page-heading,.m5-dashboard .experiment-mode>.panel{margin:0}
+.m5-dashboard .experiment-mode>#experiment-panel{grid-column:1}
+.m5-dashboard .experiment-mode>#run-monitor{grid-column:2}
+.m5-dashboard #run-monitor .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.m5-dashboard .metric.left b{color:#67dfce}.m5-dashboard .metric.right b{color:#ffbf72}
+.m5-dashboard .plot-tabs{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+.m5-dashboard .plot-tabs button{font-size:12px;padding:7px 9px;background:#101c29}
+.m5-dashboard .plot-tabs button.active{color:var(--accent);border-color:#4d9990;background:#1a3c40}
+.m5-dashboard #plots .bar{margin-bottom:12px}
+.m5-dashboard #plots .bar h2{margin-right:3px}
+.m5-dashboard #accept-settings{margin-top:13px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#101b28}
+.m5-dashboard #accept-settings .fields{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+@media(max-width:1250px){.m5-dashboard .experiment-mode #fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1020px){.m5-dashboard .experiment-mode{display:block}.m5-dashboard .experiment-mode>.panel,.m5-dashboard .experiment-mode>.page-heading{margin-bottom:14px}.m5-dashboard .fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.m5-dashboard .fields{grid-template-columns:1fr}.m5-dashboard .experiment-mode #fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
