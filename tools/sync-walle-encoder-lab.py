@@ -16,15 +16,16 @@ expected = {
     for path in sorted(source.rglob("*"))
     if path.is_file() and not any(part.startswith(".") for part in path.relative_to(source).parts)
 }
-page = Path("index.html")
 assignment = "https://khaledbaniodeh.github.io/encs4380-dynamics-t19/"
-expected[page] = (
-    expected[page].decode()
-    .replace("../css/my-system.css", "my-system.css")
-    .replace("../index.html", assignment)
-    .replace("../my-system.html", assignment + "my-system.html")
-    .encode()
-)
+for page in [Path("index.html"), Path("m4.html"), Path("m5/index.html")]:
+    expected[page] = (
+        expected[page].decode()
+        .replace("../css/my-system.css", "my-system.css")
+        .replace("../../index.html", assignment)
+        .replace("../index.html", assignment)
+        .replace("../my-system.html", assignment + "my-system.html")
+        .encode()
+    )
 expected[Path("my-system.css")] = (root / "css" / "my-system.css").read_bytes()
 mismatches = []
 for relative, content in expected.items():

@@ -21,6 +21,7 @@ const { chromium } = require('playwright');
       assert.equal(await page.locator('#connect').textContent(), 'Connect Arduino');
       await page.getByRole('link',{name:'WALL.E Motor & Encoder Lab'}).click();
     } else await page.goto(base);
+    if(await page.getByRole('link',{name:'Open M4 Lab →'}).count())await page.getByRole('link',{name:'Open M4 Lab →'}).click();
     await page.getByRole('heading',{name:'WALL.E Motor & Encoder Lab.'}).waitFor();
     if (process.env.WALLE_SCREENSHOT_DIR) await page.screenshot({path: path.join(process.env.WALLE_SCREENSHOT_DIR,'walle-desktop.png')});
     await page.locator('#connect').click();

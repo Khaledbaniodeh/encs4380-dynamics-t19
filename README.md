@@ -33,7 +33,9 @@ Each Control part should be added to this table when its implementation, trackin
 
 ## My System: live motor bench — 13 December 2026
 
-Open the [WALL.E Motor & Encoder Lab](walle-encoder-lab/) from the homepage or the My System hardware-lab switch. It uses the ESP32 DevKit V1 for dual quadrature capture, interrupt/PCNT comparison, wheel calibration, motor tests, odometry, and M4 acceptance evidence. Use the [setup and experiment guide](walle-encoder-lab/README.md) for the dedicated Arduino-ESP32 sketch, Web Serial, safety checks, and the robotics mirror instructions.
+Open the [WALL.E Control Lab](walle-encoder-lab/) from the homepage or the My System hardware-lab switch. It uses the ESP32 DevKit V1 for dual quadrature capture, interrupt/PCNT comparison, wheel calibration, motor tests, odometry, and M4 acceptance evidence. Use the [setup and experiment guide](walle-encoder-lab/README.md) for the dedicated Arduino-ESP32 sketch, Web Serial, safety checks, and the robotics mirror instructions.
+
+M4 remains at [Motor & Encoder Lab](walle-encoder-lab/m4.html). M5 has a separate [Straight-Line Control Lab](walle-encoder-lab/m5/) and [firmware guide](walle-encoder-lab/m5/README.md). Physical validation is pending; simulation is not acceptance evidence.
 
 [Open My System](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/my-system.html).
 A separate dark interface follows the homepage's typography and cyan/amber
