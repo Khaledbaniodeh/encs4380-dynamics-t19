@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript({path:path.join(__dirname,'synthetic-device.js')});
     // An offline workstation can still use WALL.E. Keep external downloads from blocking this smoke test.
-    await page.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+    await page.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
     const integrated = !process.env.WALLE_STANDALONE;
     if (integrated) {
       await page.goto(base);
