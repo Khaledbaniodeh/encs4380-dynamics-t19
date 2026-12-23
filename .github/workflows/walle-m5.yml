@@ -44,3 +44,9 @@ jobs:
           export NODE_PATH=/tmp/walle-browser/node_modules
           node walle-encoder-lab/m5/tests/browser.test.cjs
           WALLE_TEST_URL=http://localhost:8765/walle-encoder-lab/m4.html WALLE_STANDALONE=1 node walle-encoder-lab/tests/browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m5-interface-screenshots
+          path: m5-screenshots/
+          if-no-files-found: warn

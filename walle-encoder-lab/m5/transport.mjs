@@ -1,4 +1,4 @@
-import {parse} from './model.mjs?v=2';
+import {parse} from './model.mjs?v=3';
 export class Transport {
  constructor(onFrame,onLoss){this.onFrame=onFrame;this.onLoss=onLoss;this.bad=0;this.verified=false;}
  async connect(){

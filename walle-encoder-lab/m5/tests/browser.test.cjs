@@ -1,8 +1,39 @@
-const {chromium}=require('playwright');const assert=require('node:assert/strict');
+const {chromium}=require('playwright');const fs=require('node:fs');const assert=require('node:assert/strict');
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox']});try{
 const page=await browser.newPage({viewport:{width:1366,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto(process.env.WALLE_TEST_URL||'http://localhost:8765/walle-encoder-lab/');await page.getByRole('link',{name:'Open M5 Lab →'}).click();await page.getByRole('heading',{name:'Straight-Line Control Lab',exact:true}).waitFor();
 await page.locator('#simulate').click();await page.getByRole('button',{name:'Open Loop',exact:true}).click();await page.locator('#short').click();await page.locator('#start').click();await page.waitForFunction(()=>document.querySelector('#measure').hidden===false,{},{timeout:15000});await page.locator('#physical-distance').fill('180');await page.locator('#save').click();await page.getByRole('button',{name:'Gain Comparison',exact:true}).click();assert.match(await page.locator('#runs').textContent(),/simulation/);await page.locator('[data-pick]').first().check();assert(await page.locator('#comparison-plots svg').count()>0);
 await page.getByRole('button',{name:'Final Acceptance',exact:true}).click();await page.locator('#start').click();await page.waitForTimeout(200);await page.locator('#stop').click();await page.waitForFunction(()=>document.querySelector('#measure').hidden===false);await page.locator('#physical-distance').fill('910');await page.locator('#contact').selectOption('no');await page.locator('#centre').selectOption('yes');await page.locator('#save').click();assert.match(await page.locator('#streak').textContent(),/0 \/ 3/);
-await page.reload();await page.getByRole('button',{name:'Gain Comparison',exact:true}).click();assert.match(await page.locator('#runs').textContent(),/simulation/);await page.setViewportSize({width:390,height:844});assert.deepEqual(errors,[]);console.log('M5 selector, simulation, saved run, comparison, stop, simulated acceptance rejection and persistence passed');
+await page.reload();await page.getByRole('button',{name:'Gain Comparison',exact:true}).click();assert.match(await page.locator('#runs').textContent(),/simulation/);
+await page.locator('#filter-source').selectOption('hardware');assert.equal(await page.locator('[data-pick]').count(),0);await page.locator('#filter-source').selectOption('simulation');assert(await page.locator('[data-pick]').count()>0);await page.locator('#filter-source').selectOption('');
+// All pages, both requested desktop resolutions; full-page captures include scrollable content.
+const names=['Overview & Connection','Calibration & Hardware Check','Open Loop','P Controller','PI Controller','Gain Comparison','Wall Centering','Speed Profile','Final Acceptance','Reports & Export'];
+await page.locator('#simulate').click();fs.mkdirSync('m5-screenshots',{recursive:true});
+for(const [width,height] of [[1366,768],[1920,1080],[390,844]]){
+ await page.setViewportSize({width,height});
+ for(let i=0;i<names.length;i++){
+  await page.getByRole('button',{name:names[i],exact:true}).click();await page.evaluate(()=>window.scrollTo(0,0));
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),names[i]+' page overflow at '+width);
+  if(width!==390)await page.screenshot({path:'m5-screenshots/'+width+'x'+height+'-'+String(i+1).padStart(2,'0')+'.png',fullPage:true});
+ }
+}
+assert.deepEqual(errors,[]);
+const hw=await browser.newPage({viewport:{width:1366,height:768}});hw.on('pageerror',e=>errors.push(e.message));
+await hw.addInitScript(()=>{
+ const enc=new TextEncoder();let controller,timer,ms=0,id=0,run=false,reason='boot',count=0,config=[],paused=false;
+ const push=s=>controller.enqueue(enc.encode(s+'\n'));
+ const frame=()=>{if(paused)return;ms+=100;count++;const v=[ms,id,run?1:0,reason,100,-100,10,10,0,0,10,0,0,run?40:0,run?40:0,0,0,0,0,40,35,120,37,0,0,0,1,20,count,count,count,1000,ms,7.5,1,1,1,0,0,0];push('M5T,'+v.join(','));};
+ const port={open:async()=>{},close:async()=>{clearInterval(timer);},readable:new ReadableStream({start(c){controller=c;timer=setInterval(frame,100);},cancel(){clearInterval(timer);}}),writable:new WritableStream({write(bytes){const [cmd,...args]=new TextDecoder().decode(bytes).trim().split(' ');if(cmd==='M5HELLO')push('M5H,1,1,PCNT-TOF');if(cmd==='M5CFG'){config=args;window.mockConfig=config;push('M5A,CONFIG,0');}if(cmd==='M5MANUAL'||cmd==='M5START'){id=+args[0];run=true;reason='running';push('M5A,START,'+id);frame();setTimeout(()=>{run=false;reason=cmd==='M5MANUAL'?'manual-complete':'target';frame();},400);}if(cmd==='M5STOP'){run=false;reason='manual-stop';push('M5A,STOP,0');frame();}}})};
+ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>port}});window.mockPause=()=>{paused=true;};window.mockBoot=()=>push('M5BOOT,1');
+});
+await hw.goto((process.env.WALLE_TEST_URL||'http://localhost:8765/walle-encoder-lab/').replace(/\/?$/,'/')+'m5/');
+await hw.locator('#connect').click();await hw.waitForFunction(()=>document.querySelector('#setup').disabled===false);
+await hw.getByRole('button',{name:'Calibration & Hardware Check',exact:true}).click();
+await hw.locator('#setup').selectOption('lifted');await hw.locator('#armed').check();await hw.locator('[data-motor]').first().click();await hw.waitForTimeout(1000);assert(await hw.locator('#armed').isChecked());
+await hw.locator('#setup').selectOption('floor');assert(!(await hw.locator('#armed').isChecked()));await hw.locator('#armed').check();
+await hw.locator('#mapping-confirm').check();await hw.locator('#capture').click();await hw.waitForFunction(()=>document.querySelector('#cal-progress').textContent==='20 / 20');await hw.locator('#cal-apply').click();await hw.waitForFunction(()=>document.querySelector('#active-config').textContent.includes('acknowledged'));assert(await hw.locator('#armed').isChecked());assert.equal(await hw.evaluate(()=>window.mockConfig[15]),'35');assert.equal(await hw.evaluate(()=>window.mockConfig[16]),'37');
+await hw.getByRole('button',{name:'Open Loop',exact:true}).click();assert(await hw.locator('#armed').isChecked());await hw.locator('#short').click();await hw.locator('#start').click();await hw.waitForFunction(()=>!document.querySelector('#measure').hidden);assert(await hw.locator('#armed').isChecked());await hw.locator('#save').click();assert(await hw.locator('#armed').isChecked());
+await hw.locator('#stop').click();assert(!(await hw.locator('#armed').isChecked()));await hw.locator('#armed').check();await hw.evaluate(()=>window.mockPause());await hw.waitForFunction(()=>!document.querySelector('#armed').checked);await hw.evaluate(()=>window.mockBoot());await hw.waitForFunction(()=>document.querySelector('#connection').textContent.startsWith('Disconnected'));assert(!(await hw.locator('#armed').isChecked()));assert.deepEqual(errors,[]);await hw.close();
+console.log('All ten M5 pages captured at 1366x768 and 1920x1080; no page-level overflow at desktop/mobile sizes. Mock serial tests: lifted/floor safety, calibration, config ACK, normal completion, STOP, stale telemetry and reboot passed.');
+console.log('M5 selector, simulation, saved run, comparison, stop, simulated acceptance rejection and persistence passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

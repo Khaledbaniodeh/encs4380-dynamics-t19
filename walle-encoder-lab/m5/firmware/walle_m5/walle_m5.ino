@@ -9,7 +9,7 @@
 #include "pcnt_adapter.h"
 using namespace m5;
 constexpr uint8_t STBY=19, IN1[]={5,15}, IN2[]={25,27}, PWM[]={26,18};
-constexpr uint8_t XSHUT[]={13,14,23}, ADDRESS[]={0x30,0x32,0x34};
+constexpr uint8_t XSHUT[]={23,14,13}, ADDRESS[]={0x30,0x32,0x34};
 constexpr uint32_t PERIOD=20;
 VL53L1X sensors[3];
 struct Reading {int mm=-1; uint32_t time=0,count=0; bool ready=false;};

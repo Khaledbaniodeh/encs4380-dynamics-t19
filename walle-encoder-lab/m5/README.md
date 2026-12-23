@@ -18,9 +18,9 @@ ENCS4380 Team T19 — separate from the working M4 Motor & Encoder Lab. This is 
 | Right encoder A/B | 32/33 |
 | Battery ADC | 36, nominal divider 51k/10k (6.1) |
 | I2C SDA/SCL | 21/22 |
-| Left ToF | XSHUT 13, 0x30 |
+| Left ToF | XSHUT 23, 0x30 |
 | Front ToF | XSHUT 14, 0x32 |
-| Right ToF | XSHUT 23, 0x34 |
+| Right ToF | XSHUT 13, 0x34 |
 | Optional IMU | 0x68 presence probe only |
 
 No diagonal sensors. IMU model is not assumed. Radios are disabled; USB heartbeat is a development safety feature. The final autonomous race HAL will need a separate integration.
@@ -54,3 +54,11 @@ CSV includes raw absolute PCNT counts, wheel distances and velocities (mm, mm/s)
 Host tests: `node --test tests/model.test.mjs`; `g++ -std=c++17 -Wall -Wextra -Werror tests/control.test.cpp -o /tmp/m5-control && /tmp/m5-control`. The M4 regression remains in the parent tests directory. Browser smoke test requires Playwright Chromium and local HTTP serving the Dynamics repository root. CI compiles both Arduino sketches and runs the host tests. Do not treat host tests or simulation as physical validation. Initial gains, offsets, stopping compensation, actual sample timing, regulator/battery and mechanical traction all require real bench checks. AI assisted implementation and review; the team must validate and understand the equations, code and physical measurements.
 
 References: Micromouse Milestone Plan — ENCS4380 (20 Oct 2026), page 6, M5; Micromouse Project Brief — ENCS4380 (20 Oct 2026), page 3, maze dimensions.
+
+### M5 wiring revision — 23 December 2026
+
+Reflash the dedicated M5 sketch before connecting. The XSHUT array remains in logical left/front/right order: GPIO 23/14/13, I²C 0x30/0x32/0x34. All other pins, packet layouts and steering signs are unchanged. Firmware v1 handshake does not distinguish the previous wiring revision. With motors unpowered, block each sensor individually and check that only the corresponding Left, Front or Right display responds. Do not run a wall-centering trial until this is confirmed and a fresh physical centre calibration is saved/applied. Previous side-reference captures are marked obsolete; encoder calibration and historical runs remain intact.
+
+Safety confirmation is in memory only, bound to the live connection and the explicitly selected physical setup (lifted wheels / floor corridor). Normal target completion, lifted test completion, navigation, saving, clearing and idle configuration edits preserve it. Reconnection, reset, STOP, serious faults, stale telemetry, page reload and physical setup changes revoke it. Confirm the checklist again after revocation. The physical motor-power cutoff and firmware heartbeat protection remain mandatory. Simulation is never a physical safety confirmation.
+
+The hardware panel captures 20 independent fresh valid side pairs, reports separate mean and population standard deviation, and requires Save & Apply to synchronize references to the ESP32. Old raw calibration remains exportable. Configuration indicators distinguish draft fields, local storage and acknowledged device values.
