@@ -12,6 +12,7 @@ The entrance and the M5 page were redesigned in the dark Dynamics Lab theme. M4,
 
 - The maze plays a recorded simulation of an Explore, Return and Race run on the team's 8x8 maze. The page only plays moves back; it contains no solver.
 - Each milestone has a moving drawing you can use. M4: drag the wheel and watch A, B and the ticks. M5: compare an unsteered and a steered run, or press Push. M6: eight right turns, with a dial that shows the 5 degree limit. M7: a 4x4 maze. M6 and M7 are drawings only; their labs are not built yet.
+- The **Open WALL.E encoder lab** button on the Dynamics Lab homepage opens this page with the same encoder entrance as the Arduino motor lab. Escape cancels it.
 - Pause drawings stops all motion. Devices set to reduced motion start paused.
 
 ![M5 during a simulated acceptance run](docs/m5-run.png)

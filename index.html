@@ -526,8 +526,8 @@ html:not(.motion) .ms-replay{display:none}
 .hdr::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none;background:rgba(6,8,11,.66);-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15);border-bottom:1px solid rgba(255,255,255,.07);transition:opacity .35s var(--ease),background-color .45s var(--ease),border-color .45s var(--ease)}
 .hdr[data-tone=light]::before{background:rgba(239,238,233,.82);border-bottom-color:rgba(21,23,27,.08)}
 .hdr.hdr-solid::before{opacity:1}
-/* Entrance into the motor lab: a temporary overlay, created only after
-   "Open motor lab · preview" is clicked and removed again on Esc or Back */
+/* Entrance into the two hardware labs: a temporary overlay, created only after
+   one of the two lab buttons is clicked and removed again on Esc or Back */
 .mx,.mx-soft{position:fixed;inset:0;z-index:1000;cursor:progress}
 .mx{overflow:hidden;contain:strict}
 .mx-scrim{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,#211a0d 0%,#0c0a06 50%,#050403 100%)}
@@ -897,7 +897,7 @@ html:not(.motion) .ms-replay{display:none}
      <li><b>02</b><h3>Specification</h3><p>The course aims for a damping ratio between 0.6 and 0.8, with the PWM command kept within 0–100%. The page explains the spec we chose and why it matters for the robot.</p></li>
      <li><b>03</b><h3>Design</h3><p>Our final gains, the simulated response and the generated Arduino code.</p></li>
     </ol>
-    <div class="sys-cta"><a class="sys-link" href="my-system.html" data-entrance="motor">Open motor lab · preview</a><a class="sys-link" href="walle-encoder-lab/">Open WALL.E encoder lab</a><p>Calibrate an encoder, record a USB experiment, or review a saved bench run. Hardware verification remains separate.</p></div>
+    <div class="sys-cta"><a class="sys-link" href="my-system.html" data-entrance="motor">Open motor lab · preview</a><a class="sys-link" href="walle-encoder-lab/" data-entrance="walle">Open WALL.E encoder lab</a><p>Calibrate an encoder, record a USB experiment, or review a saved bench run. Hardware verification remains separate.</p></div>
    </div>
    <figure class="sys-art rv" style="--i:1">
     <div class="ms-stage">
@@ -2264,13 +2264,13 @@ if (hctx && !hraf) heroStill();
 <script>
 (function () {
   "use strict";
-  /* ── Entrance into the motor lab (purely visual) ──────────────────
-     Clicking "Open motor lab · preview" plays a short transition, about
-     1.8 s, on a temporary copy of the My system illustration in a fixed
-     overlay. The copy comes into focus; its slot markings accelerate with
+  /* ── Entrance into the hardware labs (purely visual) ──────────────
+     Clicking "Open motor lab · preview" or "Open WALL.E encoder lab" (any
+     link with data-entrance) plays the same short transition, about 1.8 s,
+     on a temporary copy of the My system illustration in a fixed overlay. The copy comes into focus; its slot markings accelerate with
      motion blur and a slight vibration while an inner glow rises; fine
      cracks of light open across the housing; then white-cyan light expands
-     from inside until it fills the screen, and my-system.html opens at that
+     from inside until it fills the screen, and the chosen lab opens at that
      moment. The page's own illustration and its animation are untouched
      until the click. This only draws on screen: it never connects to an
      Arduino, a serial port or a motor.
@@ -2278,11 +2278,11 @@ if (hctx && !hraf) heroStill();
      targets and when script is unavailable. Reduced motion: a 0.2 s fade.
      If anything fails or stalls, navigation still happens. Esc cancels, and
      returning with Back removes the overlay. */
-  var link = document.querySelector('a[data-entrance="motor"]'), src = document.getElementById("ms-svg");
-  if (!link || !src || !window.requestAnimationFrame || !document.createElementNS) return;
+  var links = document.querySelectorAll("a[data-entrance]"), src = document.getElementById("ms-svg");
+  if (!links.length || !src || !window.requestAnimationFrame || !document.createElementNS) return;
   var root = document.documentElement, NS = "http://www.w3.org/2000/svg";
   var reduce = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-  var TOTAL = 1.84, busy = false, gone = false, layer = null, raf = 0, timers = [], hid = null, pre = false;
+  var TOTAL = 1.84, busy = false, gone = false, layer = null, raf = 0, timers = [], hid = null, pre = {};
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function sm(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
@@ -2316,15 +2316,18 @@ if (hctx && !hraf) heroStill();
   }
   function onKey(e) { if (e.key === "Escape" || e.key === "Esc") cleanup(true); }
   window.addEventListener("pageshow", function (e) { if (e.persisted || busy) cleanup(false); });
-  function prefetch() {
-    if (pre || !/^https?:$/.test(location.protocol)) return;
-    pre = true;
+  function prefetch(link) {
+    if (pre[link.href] || !/^https?:$/.test(location.protocol)) return;
+    pre[link.href] = true;
     try { var l = document.createElement("link"); l.rel = "prefetch"; l.href = link.href; document.head.appendChild(l); } catch (err) { /* optional */ }
   }
-  link.addEventListener("pointerenter", prefetch);
-  link.addEventListener("focus", prefetch);
+  each(links, function (link) {
+    link.addEventListener("pointerenter", function () { prefetch(link); });
+    link.addEventListener("focus", function () { prefetch(link); });
+    link.addEventListener("click", function (e) { enter(link, e); });
+  });
 
-  link.addEventListener("click", function (e) {
+  function enter(link, e) {
     if (busy) { e.preventDefault(); return; }             // one transition, one navigation
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if ((link.target && link.target !== "_self") || link.hasAttribute("download")) return;
@@ -2334,10 +2337,10 @@ if (hctx && !hraf) heroStill();
     later(function () { go(href); }, TOTAL * 1000 + 900);   // a stalled or hidden page still navigates
     document.addEventListener("keydown", onKey, true);
     try {
-      prefetch();
+      prefetch(link);
       if (reduce.matches || !root.classList.contains("motion")) soft(href); else cinema(href);
     } catch (err) { go(href); }
-  });
+  }
 
   /* ── reduced motion: a very short, gentle fade ──────────────── */
   function soft(href) {
@@ -2509,7 +2512,7 @@ if (hctx && !hraf) heroStill();
         if (!start) start = now;
         var t = (now - start) / 1000;
         render(Math.min(t, TOTAL));
-        if (t >= TOTAL) { go(href); return; }             // the screen is fully covered: open the motor lab
+        if (t >= TOTAL) { go(href); return; }             // the screen is fully covered: open the lab
         raf = requestAnimationFrame(frame);
       } catch (err) { go(href); }
     }

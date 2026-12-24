@@ -90,6 +90,8 @@ This is visual only and sends no hardware commands. Escape cancels; Back
 restores the homepage. Reduced motion uses a short fade, modified/new-tab
 clicks retain ordinary navigation, and a timeout prevents a stalled animation
 from blocking entry. Other My System links open the lab directly.
+Since 24 December 2026 the **Open WALL.E encoder lab** button plays the same
+entrance, from the same code, before opening the [Control Lab](walle-encoder-lab/).
 AI assistance: Claude supplied the entrance; ChatGPT integrated it while
 preserving the current My System link configuration.
 
