@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {defaults} from '../model.mjs?v=9';import {frameAt,moments,deletable} from '../replay.mjs?v=9';
+const data=[100,200,300,400,500].map((elapsed,i)=>({elapsed,ms:elapsed,running:i<4?1:0,error:i===2?-3:.1,left:i===3?-1:35,right:35,front:300,saturated:0,y:0,x:i*5,heading:0}));
+test('playback never shows a reading from the future',()=>{assert.equal(frameAt(data,0),0);assert.equal(frameAt(data,299),1);assert.equal(frameAt(data,300),2);assert.equal(frameAt(data,9999),4);});
+test('jump list is in time order and ends with the stop',()=>{const m=moments({data,config:defaults,stop:'no-motion'},true);assert.deepEqual(m.map(x=>x.ms),[300,400,500]);assert.match(m[0].label,/3\.0 mm/);assert.equal(m[1].label,'Left sensor lost');assert(m[2].bad);assert.deepEqual(moments({data:[],config:defaults,stop:'target'}),[]);});
+test('attempts in the current pass series cannot be deleted',()=>{const s={id:7},a={section:'Final Acceptance',series:7,source:'hardware'};assert(!deletable(a,s));assert(deletable({...a,series:6},s));assert(deletable({section:'Open Loop',series:null},s));});

@@ -36,6 +36,8 @@ export function status(r,series){
  if(r.physical.centre!=='yes')return 'Centre unverified';
  return 'PASS';
 }
+// The series in use. It must survive a reload, or earlier attempts would stop counting towards three in a row.
+export function currentSeries(stored,runs,now=Date.now()){if(stored)return stored;const r=runs.filter(r=>r.section==='Final Acceptance'&&r.series&&r.source!=='imported-review').at(-1);return r?{target:910,tolerance:10,...r.seriesConfig,id:r.series}:{id:now,target:910,tolerance:10};}
 export function streak(runs,series){let n=0;for(const r of runs.filter(r=>r.section==='Final Acceptance'&&r.series===series.id))n=status(r,series)==='PASS'?n+1:0;return n;}
 export function metrics(run){
  const a=run.data,last=a.at(-1)||{},e=a.map(t=>t.error),mean=f=>e.length?e.reduce((s,v)=>s+f(v),0)/e.length:null;

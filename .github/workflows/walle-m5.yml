@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test walle-encoder-lab/m5/tests/model.test.mjs walle-encoder-lab/tests/analysis.test.mjs
+      - run: node --test walle-encoder-lab/m5/tests/*.test.mjs walle-encoder-lab/tests/analysis.test.mjs
       - run: |
           g++ -std=c++17 -Wall -Wextra -Werror walle-encoder-lab/m5/tests/control.test.cpp -o /tmp/m5-control
           /tmp/m5-control

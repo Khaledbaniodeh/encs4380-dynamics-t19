@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M5 report | WALL.E, Team T19</title><link rel="stylesheet" href="report.css?v=9"></head><body>
+<div class="tools"><a href="./">Back to the lab</a><label><input type="checkbox" id="practice"> Practice copy with simulation runs</label><button id="print">Print or save as PDF</button></div>
+<div class="side screen"><h2>Before you submit</h2><ul id="todo"></ul><details id="pick"><summary>Gain runs in the report</summary><p>By default, the latest finished run for each setting.</p><div id="pick-list"></div></details></div>
+<main class="sheet"><p id="watermark" hidden>Practice copy. Simulation data, not evidence. Do not submit.</p>
+<header><div><h1>M5 Straight line</h1><p>WALL.E, Team T19. ENCS4380 Interfacing Techniques.</p></div><dl><div><dt>Date</dt><dd id="date"></dd></div><div><dt>Git tag</dt><dd contenteditable="plaintext-only" data-keep="tag" data-hint="M5"></dd></div><div><dt>Trello list</dt><dd contenteditable="plaintext-only" data-keep="trello" data-hint="Paste the link"></dd></div><div><dt>Members</dt><dd contenteditable="plaintext-only" data-keep="members" data-hint="Names"></dd></div></dl></header>
+<div id="body"></div>
+<section id="notes"><h2>Team notes</h2><div contenteditable="plaintext-only" data-keep="notes" data-hint="Anything the numbers do not show: floor, battery, what you changed between runs."></div></section>
+<footer>Distances marked "by ruler", wall contact and centre were entered by the team. Everything else is recorded by the robot at 10 readings per second. Drift by encoders is an estimate.</footer></main>
+<script type="module">
+import {collect,render} from './report.mjs?v=9';import {defaults,currentSeries} from './model.mjs?v=9';import {gainName} from './gains.mjs?v=9';
+const $=id=>document.getElementById(id),load=(k,f)=>{try{return JSON.parse(localStorage.getItem('walle-m5-v1-'+k))??f;}catch{return f;}},keep=load('report',{}),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;');
+const save=()=>{try{localStorage.setItem('walle-m5-v1-report',JSON.stringify(keep));}catch{}};
+function draw(){
+ const practice=$('practice').checked,runs=load('runs',[]),data=collect({runs,series:currentSeries(load('series',null),runs),calibration:load('calibration',null),preference:load('preference','').trim(),config:{...defaults,...load('config',{})}},{practice,gainIds:practice?null:keep.gainIds||null});
+ $('body').innerHTML=render(data);$('watermark').hidden=!practice;document.body.classList.toggle('practice',practice);
+ const todo=data.needs.filter(e=>!e.done).map(e=>'<li><a href="index.html#section-'+e.section+'">'+esc(e.title)+'</a>: '+esc(e.need)+'.</li>');
+ if(data.passes&&data.attempts.slice(-3).some(r=>!r.physical?.video))todo.push('<li>Add the video link to each passing run. M5 asks for a video of three passing runs.</li>');for(const [k,t] of [['trello','Add the Trello list link.'],['members','Add the member names.']])if(!keep[k])todo.push('<li>'+t+'</li>');
+ $('todo').innerHTML=todo.join('')||'<li>Nothing missing. Print it.</li>';
+ $('pick').hidden=practice||!data.candidates.length;const on=new Set(data.gains.map(r=>r.id));$('pick-list').innerHTML=data.candidates.map(r=>'<label><input type="checkbox" value="'+r.id+'" '+(on.has(r.id)?'checked':'')+'> '+gainName(r)+', '+esc(r.label)+'</label>').join('');
+ for(const el of $('pick-list').querySelectorAll('input'))el.onchange=()=>{keep.gainIds=[...$('pick-list').querySelectorAll('input:checked')].map(i=>+i.value);save();draw();};
+}
+$('date').textContent=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+for(const el of document.querySelectorAll('[data-keep]')){if(!el.isContentEditable)el.contentEditable='true';el.textContent=keep[el.dataset.keep]||'';el.oninput=()=>{keep[el.dataset.keep]=el.innerText.trim();save();};el.onblur=draw;}
+$('practice').onchange=draw;$('print').onclick=()=>print();addEventListener('storage',draw);draw();
+</script></body></html>
