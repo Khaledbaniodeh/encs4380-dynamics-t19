@@ -37,6 +37,10 @@ Open the [WALL.E Control Lab](walle-encoder-lab/) from the homepage or the My Sy
 
 M4 remains at [Motor & Encoder Lab](walle-encoder-lab/m4.html). M5 has a separate [Straight-Line Control Lab](walle-encoder-lab/m5/) and [firmware guide](walle-encoder-lab/m5/README.md). Physical validation is pending; simulation is not acceptance evidence.
 
+**Update, 24 December 2026:** the Control Lab entrance and the M5 page were redesigned, with interactive milestone drawings, a readings panel, run diagnosis, replay and a printable [M5 report](walle-encoder-lab/m5/report.html). M4 and the firmware are unchanged. See [what changed](walle-encoder-lab/README.md#control-lab-update-24-december-2026).
+
+![WALL.E Control Lab entrance](walle-encoder-lab/docs/control-lab.png)
+
 [Open My System](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/my-system.html).
 A separate dark interface follows the homepage's typography and cyan/amber
 palette. Both motor labs are available from the homepage.

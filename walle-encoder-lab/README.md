@@ -2,6 +2,38 @@
 
 ENCS4380 Dynamics Lab and Micromouse T19 bench instrumentation. The [Dynamics assignment](https://github.com/Khaledbaniodeh/encs4380-dynamics-t19) is the canonical source. The robotics repository carries a locally usable copy under `tools/walle-encoder-lab/`. The Arduino UNO lab uses its original firmware, count convention, and serial protocol.
 
+## Control Lab update, 24 December 2026
+
+The entrance and the M5 page were redesigned in the dark Dynamics Lab theme. M4, both firmware sketches and the serial protocols are unchanged, so nothing needs to be flashed again for this update.
+
+![Control Lab entrance with the maze recording](docs/control-lab.png)
+
+**Entrance** ([index.html](index.html))
+
+- The maze plays a recorded simulation of an Explore, Return and Race run on the team's 8x8 maze. The page only plays moves back; it contains no solver.
+- Each milestone has a moving drawing you can use. M4: drag the wheel and watch A, B and the ticks. M5: compare an unsteered and a steered run, or press Push. M6: eight right turns, with a dial that shows the 5 degree limit. M7: a 4x4 maze. M6 and M7 are drawings only; their labs are not built yet.
+- Pause drawings stops all motion. Devices set to reduced motion start paused.
+
+![M5 during a simulated acceptance run](docs/m5-run.png)
+
+**M5** ([m5/](m5/), [guide](m5/README.md))
+
+- Every reading stays visible beside the experiment: wheels, controller terms, position, distance sensors and system state.
+- Settings are grouped in tabs above a live corridor drawing. After a run, a result card says what happened, where, which part to check and what to do.
+- Gain Comparison warns when the ticked runs cannot be compared fairly. Saved runs can be replayed or deleted, with one Undo.
+- The [M5 report](m5/report.html) is a printable A4 page. It uses robot runs only and lists what is still missing. Simulation runs appear only in a marked practice copy.
+- Fixed: acceptance attempts stopped counting towards three in a row after a page reload, unless a new series had been started by hand.
+
+| File | Purpose |
+| --- | --- |
+| `scenes.mjs`, `maze-runs.mjs`, `home.css` | Entrance drawings, recorded moves, entrance styles |
+| `m5/app.mjs`, `m5/model.mjs` | M5 page logic; run data, metrics and acceptance rules |
+| `m5/robot.mjs`, `m5/readings.mjs`, `m5/settings.mjs` | Corridor and sensor drawings, readings panel, settings tabs |
+| `m5/diagnose.mjs`, `m5/gains.mjs`, `m5/replay.mjs` | Result card, gain comparison, replay |
+| `m5/report.html`, `m5/report.mjs`, `m5/report.css` | Printable report |
+
+**Status:** checked with simulated runs on desktop and phone-size screens. It has not been run with the physical robot yet, and both pictures show simulation, not M5 evidence.
+
 ## Install and connect
 
 1. Open [walle_encoder_lab.ino](firmware/walle_encoder_lab/walle_encoder_lab.ino) in Arduino IDE 2. Add the [Espressif board index](https://espressif.github.io/arduino-esp32/package_esp32_index.json) in Preferences and install **esp32 by Espressif Systems 3.3.7**. Select **DOIT ESP32 DEVKIT V1**, or the corresponding classic ESP32 board only if the actual board uses that target. Do not choose an S3. Compile and upload with the motor-power switch off.
@@ -61,7 +93,7 @@ For the team adapter, cruise and approach are inputs in duty bytes. The callback
 ## Verification and maintenance
 
 ```sh
-node --test tests/analysis.test.mjs
+node --test tests/*.test.mjs m5/tests/*.test.mjs
 g++ -std=c++17 -Wall -Wextra -Werror tests/firmware.test.cpp -o /tmp/walle-test
 /tmp/walle-test
 arduino-cli compile --fqbn esp32:esp32:esp32doit-devkit-v1 firmware/walle_encoder_lab
