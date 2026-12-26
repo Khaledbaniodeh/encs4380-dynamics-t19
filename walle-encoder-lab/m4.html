@@ -3,143 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101c2b">
-  <title>WALL.E Motor &amp; Encoder Lab · Dynamics Lab</title>
-  <link rel="stylesheet" href="../css/my-system.css">
-  <link rel="stylesheet" href="lab.css">
-  <script type="module" src="lab.mjs?v=180-serial-fix"></script>
+  <title>M4 | WALL.E Control Lab</title>
+  <link rel="stylesheet" href="m5/style.css?v=9">
+  <link rel="stylesheet" href="lab.css?v=10">
+  <script type="module" src="lab.mjs?v=10"></script>
 </head>
-<body class="walle">
-<a class="skip-link" href="#lab-section">Skip to laboratory</a>
-<header class="site-header">
-  <a class="brand" href="../index.html"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 30h7V7M11 30c3-16 9-22 21-22"/></svg><span>Dynamics Lab<small>ENCS4380 · TEAM T19</small></span></a>
-  <nav aria-label="Hardware labs"><a href="../index.html">Home</a><a href="../my-system.html">Arduino Motor Lab</a><a href="./">Control Lab</a><a href="m4.html" aria-current="page">M4 Lab</a><a href="m5/">M5 Lab</a></nav>
-</header>
-<main>
-  <section class="intro walle-intro">
-    <div><p class="eyebrow">DYNAMICS LAB / MICROMOUSE M4</p><h1>WALL.E Motor &amp;<br> <span>Encoder Lab.</span></h1><p class="lead">Capture both encoders over USB, calibrate each wheel, and collect measurements for the one-cell test.</p></div>
-    <aside class="intro-note"><p class="eyebrow">BENCH HARDWARE</p><strong>ESP32 DevKit V1</strong><p>Two N20 wheels · TB6612FNG · signed x4 quadrature</p><a href="#reports">Reports and exports</a></aside>
-  </section>
-  <section class="connection panel walle-connection" aria-label="USB connection">
-    <div><h2 id="connection-status" role="status">Disconnected</h2><p id="activity" role="status">Connect WALL.E or import a waveform.</p></div>
-    <div class="connection-actions"><button class="primary" id="connect">Connect ESP32</button><button id="disconnect" disabled>Disconnect</button><button class="stop" id="stop" disabled>Stop motors</button></div>
-  </section>
-  <nav class="bench-nav walle-nav" aria-label="WALL.E laboratory sections">
-    <a href="#overview">Overview</a><a href="#logic">Logic analyzer</a><a href="#counters">Interrupt vs PCNT</a><a href="#calibration">Calibration</a><a href="#motors">Motor tests</a><a href="#odometry">Odometry</a><a href="#distance">Distance test</a><a href="#reports">Reports</a>
-  </nav>
-  <div id="lab-section">
-  <section class="panel lab-section" id="overview">
-    <div class="section-heading"><div><p class="eyebrow">GET STARTED</p><h2>Prepare the bench</h2></div><span class="source-badge" id="source">Disconnected</span></div>
-    <ol class="lab-steps">
-      <li><strong>Verify wiring.</strong> Check encoder supply and 3.3 V logic, common ground, GPIO36 divider, and the STBY pull-down. Disable motor power for manual rotation.</li>
-      <li><strong>Flash and connect.</strong> Use the ESP32 sketch, close Serial Monitor, and open this page in desktop Chrome or Edge through HTTPS or localhost.</li>
-      <li><strong>Prepare powered tests.</strong> Verify motor supply and load limits independently, keep the physical motor-power switch reachable, and monitor the battery independently of the estimated ADC.</li>
-    </ol>
-    <label class="lab-check"><input type="checkbox" id="bench-ready"> I have checked the motor power cutoff, supply limits, independent battery monitoring and test area.</label>
-    <p class="hint">Each powered test consumes a fresh arm command. The separate motor-power switch is the emergency stop. USB Stop and the MCU heartbeat are secondary controls. PWM limiting does not limit current.</p>
-  </section>
-  <section class="panel lab-section" id="logic" hidden>
-    <p class="eyebrow">M4 / ENCODER SIGNALS</p><h2>Digital Logic Analyzer</h2>
-    <p>Observe real digital HIGH/LOW transitions at microsecond timestamps. Capture cannot establish voltage amplitude, rise or fall time, overshoot, or electrical noise. Ask the instructor whether digital evidence can substitute for the requested oscilloscope measurement.</p>
-    <div class="lab-fields">
-      <div><label for="capture-mask">Encoder channels</label><select id="capture-mask"><option value="3">Both wheels</option><option value="1">Left A/B</option><option value="2">Right A/B</option></select></div>
-      <div><label for="capture-ms">Capture duration (ms)</label><input id="capture-ms" type="number" min="5" max="3000" value="200"></div>
-      <div><label for="time-scale">View width (ms, 0 = entire capture)</label><input id="time-scale" type="number" min="0" step="any" value="0"></div>
-    </div>
-    <div class="button-row lab-actions"><button class="primary" id="capture" data-live>Start single capture</button><button id="capture-stop" data-live>Stop capture</button><button id="capture-drive" data-live>Capture with motor settings</button><button id="wave-clear">Clear</button><label class="file-button">Import waveform CSV<input id="wave-import" type="file" accept=".csv,text/csv"></label></div>
-    <p class="capture-status" id="wave-status" role="status">No capture. Turn the wheel by hand or explicitly start a powered capture.</p>
-    <div class="button-row"><button id="zoom-in">Zoom in</button><button id="zoom-out">Zoom out</button><button id="pan-left">Pan left</button><button id="pan-right">Pan right</button><button id="zoom-reset">Fit capture</button><button data-export="wave">Waveform CSV</button></div>
-    <canvas class="lab-chart wave-chart" id="wave-chart" aria-label="Encoder digital step waveforms" role="img"></canvas>
-    <p class="hint">Interrupt latency, event rate, and finite buffering limit capture accuracy. Drag the plot to pan. Metrics describe the captured prefix if the buffer fills.</p>
-    <div id="wave-metrics" class="table-scroll"></div>
-  </section>
-  <section class="panel lab-section" id="counters" hidden>
-    <p class="eyebrow">M4 / COUNTER VALIDATION</p><h2>Interrupt vs PCNT</h2>
-    <p>Both methods observe the same A/B pairs with signed x4 counting. Reset with wheels at rest. Compare at several PWM levels using Motor tests, including the highest independently verified safe operating speed.</p>
-    <div class="button-row lab-actions"><button id="counter-reset" data-live>Reset counters</button><button data-export="comparison">Comparison CSV</button></div>
-    <div id="counter-table" class="table-scroll" aria-live="off"></div>
-    <canvas class="lab-chart" id="counter-chart" aria-label="Interrupt and PCNT cumulative counts" role="img"></canvas>
-    <p class="hint">Percentage uses the magnitude of PCNT as the denominator. Samples share one reported time with small snapshot skew. Dotted lines are PCNT.</p>
-  </section>
-  <section class="panel lab-section" id="calibration" hidden>
-    <p class="eyebrow">M4 / MEASUREMENT SCALE</p><h2>Wheel calibration</h2>
-    <div class="lab-columns">
-      <div><h3>Counts per wheel revolution</h3><p>Keep motor power off. Mark the wheel, capture a baseline, turn a known number of full revolutions, then record at rest.</p>
-        <div class="field-pair"><div><label for="cal-wheel">Wheel</label><select id="cal-wheel"><option value="0">Left</option><option value="1">Right</option></select></div><div><label for="cal-turns">Reference revolutions</label><input id="cal-turns" value="5" type="number" min="1" step="1"></div></div>
-        <label for="theoretical">Optional verified theoretical x4 counts/rev</label><input type="number" id="theoretical" min="0.001" step="any">
-        <div class="button-row lab-actions"><button id="cpr-start" data-live>Take baseline</button><button id="cpr-finish" data-live>Record revolution trial</button></div>
-      </div>
-      <div><h3>Ticks per millimeter</h3><p>With motor output off, push the robot straight along a 1 m ruler five times. Take a new baseline at rest for each trial.</p>
-        <label for="cal-distance">Measured reference distance (mm)</label><input type="number" min="1" id="cal-distance" value="1000">
-        <div class="button-row lab-actions"><button id="mm-start" data-live>Take baseline</button><button id="mm-finish" data-live>Record distance trial</button></div>
-      </div>
-    </div>
-    <p class="capture-status" id="cal-status" role="status">No trials recorded.</p>
-    <div id="cal-table" class="table-scroll"></div>
-    <div class="button-row lab-actions"><button id="apply-calibration">Use accepted calibration</button><button data-export="cpr">Revolutions CSV</button><button data-export="ticks">1 m trials CSV</button></div>
-    <details open><summary>Calibration profile and geometry</summary>
-      <div class="lab-fields">
-        <div><label for="profile-name">Profile name</label><input id="profile-name" maxlength="80"></div>
-        <div><label for="cpr-left">Left counts/rev</label><input id="cpr-left" type="number" step="any" min="0"></div>
-        <div><label for="cpr-right">Right counts/rev</label><input id="cpr-right" type="number" step="any" min="0"></div>
-        <div><label for="ticks-left">Left ticks/mm</label><input id="ticks-left" type="number" step="any" min="0"></div>
-        <div><label for="ticks-right">Right ticks/mm</label><input id="ticks-right" type="number" step="any" min="0"></div>
-        <div><label for="wheel-diameter">Wheel diameter (mm, reference)</label><input id="wheel-diameter" type="number" step="any" min="0"></div>
-        <div><label for="track">Measured track width (mm)</label><input id="track" type="number" step="any" min="0"></div>
-        <div><label for="sign-left">Left encoder forward sign</label><select id="sign-left"><option value="1">+1</option><option value="-1">−1</option></select></div>
-        <div><label for="sign-right">Right encoder forward sign</label><select id="sign-right"><option value="1">+1</option><option value="-1">−1</option></select></div>
-      </div>
-      <div class="button-row lab-actions"><button id="save-profile">Save profile locally</button><button data-export="profile">Profile JSON</button><label class="file-button">Import profile JSON<input id="profile-import" type="file" accept=".json,application/json"></label></div>
-    </details>
-  </section>
-  <section class="panel lab-section" id="motors" hidden>
-    <p class="eyebrow">M4 / OPEN-LOOP EXPERIMENTS</p><h2>Motor characterization</h2>
-    <p>Use comparable loads and battery conditions. Manual bench PWM permits up to 180 / 255 at 20 kHz, 8-bit; use above 127 only after verifying the actual motor, supply, and driver limits. Sweep and distance limits remain 127. The dead-zone run returns to rest before every trial.</p>
-    <div class="lab-fields">
-      <div><label for="motor-select">Motor selection</label><select id="motor-select"><option value="3">Both motors</option><option value="1">Left motor</option><option value="2">Right motor</option></select></div>
-      <div><label for="motor-direction">Driver direction</label><select id="motor-direction"><option value="1">Forward (IN1 HIGH)</option><option value="-1">Reverse (IN2 HIGH)</option></select></div>
-      <div><label for="pwm">Manual duty byte (1–180)</label><input id="pwm" type="number" min="1" max="180" value="120"></div>
-      <div><label for="motor-ms">Duration per level (ms)</label><input id="motor-ms" type="number" min="1500" max="8000" value="3000" step="100"></div>
-      <div><label for="levels">Sweep levels (duty bytes)</label><input id="levels" value="35, 55, 75, 95, 120, 127" maxlength="48"></div>
-    </div>
-    <div class="button-row lab-actions"><button class="primary" id="manual-run" data-live>Run manual PWM</button><button id="sweep-run" data-live>Start automatic sweep</button><button id="dead-run" data-live>Start dead-zone test</button></div>
-    <p class="capture-status" id="motor-status" role="status">No runs. The physical cutoff must remain reachable.</p>
-    <p class="hint">Each pulse has a firmware deadline and per-wheel no-progress timeout. A dead-zone onset is the first tested PWM with consistent motion on that wheel, under this load.</p>
-    <canvas class="lab-chart" id="speed-chart" aria-label="Live wheel speed versus time" role="img"></canvas>
-    <canvas class="lab-chart" id="pwm-chart" aria-label="Steady-state wheel speed versus PWM" role="img"></canvas>
-    <div class="button-row"><button data-export="motor">Motor summary CSV</button><button data-export="raw">Raw motor samples CSV</button><button data-export="dead">Dead-zone CSV</button><button data-image="pwm-chart">Save speed–PWM PNG</button></div>
-    <div id="motor-table" class="table-scroll"></div>
-  </section>
-  <section class="panel lab-section" id="odometry" hidden>
-    <p class="eyebrow">M4 / ENCODER-ONLY POSE</p><h2>Differential-drive odometry</h2>
-    <p>Save per-wheel ticks/mm, encoder signs and measured track width in <a href="#calibration">Calibration</a>. Pose is relative to the last reset. Wheel slip and small geometry errors accumulate over distance.</p>
-    <div class="button-row lab-actions"><button id="pose-reset">Reset pose</button><button data-export="odometry">Odometry CSV</button></div>
-    <p class="capture-status" id="pose-status">Waiting for valid calibration and telemetry.</p>
-    <div class="lab-columns"><canvas class="lab-chart" id="path-chart" aria-label="Estimated planar trajectory in millimeters" role="img"></canvas><canvas class="lab-chart" id="heading-chart" aria-label="Estimated heading versus time" role="img"></canvas></div>
-  </section>
-  <section class="panel lab-section" id="distance" hidden>
-    <p class="eyebrow">M4 / ONE CELL</p><h2>180 mm acceptance test</h2>
-    <p>Run your team’s encoder-based motion routine, then measure travel with a ruler. Capture the baseline and end counts around an external run, or use the firmware adapter when the team has implemented it.</p>
-    <div class="lab-fields">
-      <div><label for="target-mm">Target (mm)</label><input id="target-mm" type="number" min="1" value="180"></div>
-      <div><label for="test-pwm">Cruise PWM byte</label><input id="test-pwm" type="number" min="1" max="127" value="120"></div>
-      <div><label for="approach">Approach PWM byte</label><input id="approach" type="number" min="1" max="127" value="75"></div>
-      <div><label for="actual-mm">Ruler measurement (mm)</label><input id="actual-mm" type="number" min="0" step="any"></div>
-    </div>
-    <p id="target-ticks" class="hint"></p>
-    <div class="button-row lab-actions"><button id="external-start" data-live>Baseline external run</button><button id="external-end" data-live>Capture end counts</button><button id="distance-run" data-live>Start team adapter</button></div>
-    <label class="lab-check"><input type="checkbox" id="external-confirm"> I observed the external routine stop by encoder count.</label>
-    <div class="button-row"><button id="record-trial">Record ruler result</button><button data-export="distance">Acceptance report CSV</button></div>
-    <p class="capture-status" id="distance-status" role="status">No trials. Each 180 mm pass must be within ±5 mm. Five consecutive passes are required.</p>
-    <div id="distance-table" class="table-scroll"></div>
-  </section>
-  <section class="panel lab-section" id="reports" hidden>
-    <p class="eyebrow">M4 / LABORATORY RECORD</p><h2>Export measurements</h2>
-    <p>Session measurements stay in this tab until you export them. The calibration profile is saved separately in this browser.</p>
-    <div class="button-row lab-actions"><button class="primary" data-export="report">Consolidated M4 report JSON</button><button data-export="wave">Waveform CSV</button><button data-export="comparison">Comparison CSV</button><button data-export="cpr">Revolutions CSV</button><button data-export="ticks">1 m trials CSV</button><button data-export="motor">PWM summary CSV</button><button data-export="raw">Raw motor samples CSV</button><button data-export="dead">Dead zone CSV</button><button data-export="odometry">Odometry CSV</button><button data-export="distance">Acceptance CSV</button><button data-export="profile">Profile JSON</button></div>
-  </section>
+<body>
+<header class="site"><a class="brand" href="../index.html"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 30h7V7M11 30c3-16 9-22 21-22"/></svg><span>Dynamics Lab<small>ENCS4380 · TEAM T19</small></span></a><a href="./">Control Lab</a><a href="m4.html" aria-current="page">M4</a><a href="m5/">M5 Lab</a><a href="README.md">Guide</a></header>
+<div class="sticky">
+  <div class="topbar"><strong id="connection">Disconnected</strong><div id="status"></div><button id="connect" class="primary">Connect ESP32</button><button id="simulate">Simulation</button><button id="disconnect">Disconnect</button><button id="stop" class="stop">STOP</button></div>
+  <div id="fault" class="fault" hidden role="alert"><span id="fault-text"></span><button id="ack-fault">Dismiss</button></div>
+  <div id="notice" role="status" aria-live="polite" class="muted">Upload the M4 sketch, then connect. Motors stay off until you start a run.</div>
+</div>
+<div class="title-row"><h1>Motor &amp; Encoder Lab</h1><div class="goal"><div><strong>One cell, 180 ± 5 mm, stopped by encoder count</strong>Five passing runs in a row</div><div class="pips" id="pips" role="img" aria-label="0 of 5 passing runs"><i></i><i></i><i></i><i></i><i></i></div></div></div>
+<nav class="nav" id="nav" aria-label="Experiments"></nav>
+<main><div class="layout"><div class="workspace">
+
+<section id="experiment-panel" class="panel">
+  <h2 id="section-title"></h2><p id="section-guide" class="muted"></p>
+
+  <div id="control" data-for="logic turns counters calibration motors deadzone odometry distance">
+    <div class="runbar" data-for="logic"><button id="capture" class="primary go">Start capture</button><div id="seg-mask"></div><div id="seg-by"></div><span class="scenario-slot"></span><div class="run-tools"><button id="capture-stop">Stop early</button><button id="wave-clear">Clear</button><label class="file-button">Open CSV<input id="wave-import" type="file" accept=".csv,text/csv" multiple></label><button data-export="wave">Export CSV</button></div></div>
+    <div class="runbar" data-for="turns"><button id="cpr-start" class="primary go">Take start count</button><button id="cpr-finish">Record trial</button><div id="seg-wheel"></div><button id="sim-turn" data-sim>Turn it for me</button><div class="run-tools"><button data-export="cpr">Export CSV</button></div></div>
+    <div class="runbar" data-for="counters"><button id="manual-run" class="primary go">Start run</button><div id="seg-pwm"></div><span class="scenario-slot"></span><div class="run-tools"><button id="counter-reset">Reset counters</button><button data-export="comparison">Export CSV</button></div></div>
+    <div class="runbar" data-for="calibration"><button id="mm-start" class="primary go">Take start count</button><button id="mm-finish">Record push</button><button id="sim-push" data-sim>Push it for me</button><div class="run-tools"><button data-export="ticks">Export CSV</button></div></div>
+    <div class="runbar" data-for="motors"><button id="sweep-run" class="primary go">Start sweep</button><button id="single-run">Run one level</button><span class="scenario-slot"></span><div class="run-tools"><button data-export="motor">Export summary CSV</button><button data-export="raw">Export readings CSV</button></div></div>
+    <div class="runbar" data-for="deadzone"><button id="dead-run" class="primary go">Start dead-zone test</button><div id="seg-dead"></div><span class="scenario-slot"></span><div class="run-tools"><button data-export="dead">Export CSV</button></div></div>
+    <div class="runbar" data-for="odometry"><button id="pose-reset" class="primary go">Set zero here</button><button id="sim-drive" data-sim>Drive an L for me</button><div class="run-tools"><button data-export="odometry">Export CSV</button></div></div>
+    <div class="runbar" data-for="distance"><button id="distance-run" class="primary go">Start 180 mm run</button><span class="scenario-slot"></span><div class="run-tools"><button data-export="distance">Export CSV</button></div></div>
+    <p id="pwm-warning" class="notice" role="alert" hidden></p>
+    <p id="start-reason" class="muted"></p>
+    <div class="readiness" id="readiness"><label class="where">Where is the robot?<select id="setup"><option value="">Choose</option><option value="lifted">Wheels lifted</option><option value="floor">On the floor</option></select></label><label><input id="armed" type="checkbox"> I checked the motor-power switch, wheels, supply limits and battery, and the area is clear.</label><span id="safety-summary" class="state-chip">Not confirmed</span></div>
+    <details id="config" open><summary><b>Settings</b><span id="config-summary"></span></summary><div class="set-tabs" id="set-tabs" role="group" aria-label="Settings groups"></div><div id="fields"></div>
+      <div class="set-foot"><p id="set-help" class="muted" aria-live="polite"></p><span id="profile-tools"><button id="save-profile">Save robot numbers</button><button data-export="profile">Export JSON</button><label class="file-button">Open JSON<input id="profile-import" type="file" accept=".json,application/json"></label></span></div></details>
   </div>
-</main>
-<footer>ENCS4380 · Team T19 · WALL.E diagnostic laboratory</footer>
+
+  <div data-for="overview"><table class="tasks" id="tasks"></table>
+    <details class="subpanel"><summary>Prepare the bench</summary><ol class="bench"><li><b>Check the wiring.</b> Encoder supply and 3.3 V signals, common ground, the GPIO 36 divider and the STBY pull-down. Keep motor power off while you turn wheels by hand.</li><li><b>Upload the M4 sketch and connect.</b> Close Serial Monitor. Use Chrome or Edge on a computer.</li><li><b>Before motor tests.</b> Check the motor supply and load limits yourself, keep the motor-power switch in reach and watch the battery with a separate meter.</li></ol><p class="muted">The motor-power switch is the emergency stop. STOP on this page and the 0.75 s USB watchdog come second. A PWM limit does not limit current.</p></details>
+  </div>
+
+  <div class="travel" id="big"></div><progress id="run-progress" max="100" value="0" aria-label="Progress"></progress>
+  <div class="view signal-view" data-for="logic"><div id="discs"></div><div class="scope-side"><div id="scope" tabindex="0" role="group" aria-label="Signals. Move over the plot to read it, drag to move along it, arrow keys go edge by edge"></div>
+    <div class="player"><button id="play">Play slowly</button><button id="edge-back" aria-label="Previous edge">◂</button><button id="edge-next" aria-label="Next edge">▸</button><output id="cursor-read"></output><span class="spacer"></span><button id="zoom-in">Zoom in</button><button id="zoom-out">Zoom out</button><button id="pan-left" aria-label="Move left">◀</button><button id="pan-right" aria-label="Move right">▶</button><button id="zoom-reset">Show all</button><label class="width-label">Width<input id="time-scale" type="number" min="0" max="3000" step="1" value="0">ms</label></div></div></div>
+  <div class="view" id="view-turns" data-for="turns"></div>
+  <div class="view" id="view-counters" data-for="counters"></div>
+  <div class="view" id="view-ruler" data-for="calibration"></div>
+  <div class="view" id="view-motors" data-for="motors"></div>
+  <div class="view" id="view-dead" data-for="deadzone"></div>
+  <div class="view" id="view-floor" data-for="odometry"></div>
+  <div class="view" id="view-cell" data-for="distance"></div>
+  <p class="corridor-note" id="view-note"></p>
+  <div id="result" class="result" hidden></div>
+</section>
+
+<section class="panel" id="files-panel" data-for="overview"><div class="bar"><h2>Your measurements</h2><label class="file-button primary-file">Open saved files<input id="open-files" type="file" accept=".csv,.json,text/csv,application/json" multiple></label></div>
+  <p id="save-state" class="muted" role="status"></p><p id="saved-count"></p><p class="muted">They stay on this computer, in this browser only. Export the files if you need a copy. You can also open files you exported from this lab before: choose several at once. They are read here and never uploaded.</p>
+  <div id="file-table" class="tablewrap"></div><div class="actions"><button id="delete-practice">Delete simulation data</button><button id="delete-all" class="danger">Delete everything</button></div></section>
+
+<section class="panel replay" id="replay" hidden aria-label="Run replay"></section>
+
+<section class="panel" id="measure" hidden><h2>Measure and record this run</h2><p>Wait until the robot is still, then use a ruler. Do not copy the encoder numbers.</p><p id="encoder-says" class="notice"></p><div class="measure-row"><label>Measured distance (mm)<input id="actual-mm" type="number" min="0" max="100000" step="0.5"></label><label id="external-check" hidden><input type="checkbox" id="external-confirm"> I saw the robot stop by its encoder count.</label><button class="primary" id="record-trial">Record result</button></div></section>
+
+<section class="panel" id="signals-panel" data-for="logic"><h2>Signal measurements</h2><div id="wave-metrics" class="tablewrap"></div><p class="muted">These are digital times, not voltages. The capture cannot show amplitude, rise time or noise. Ask the instructor whether it can replace the oscilloscope.</p></section>
+
+<section class="panel" id="captures-panel" data-for="logic"><h2>Saved captures</h2><p class="muted">The newest 24 stay in this browser. The milestone needs each wheel forward and backward.</p><div id="capture-table" class="tablewrap"></div></section>
+
+<section class="panel" id="trials" data-for="turns calibration"><div class="bar"><h2 id="trials-title"></h2><label class="from" data-from="trials"></label><button id="apply-calibration" class="primary">Use these numbers</button></div><p id="cal-status" class="muted" role="status"></p><div id="cal-strip" class="view"></div><div id="cal-table" class="tablewrap"></div></section>
+
+<section class="panel" id="plots" data-for="counters motors odometry distance"><div class="bar"><h2>Graphs</h2><label class="from" data-from="plots"></label><select id="plot-window" style="width:auto" aria-label="Graph time window"><option value="all">All samples</option><option value="10">Last 10 s</option><option value="5">Last 5 s</option></select><button id="png-export" data-for="motors">Save speed plot as PNG</button></div><div id="charts" class="grid"></div></section>
+
+<section class="panel" id="runs-panel" data-for="counters motors deadzone"><div class="bar"><h2 id="runs-title"></h2><label class="from" data-from="runs"></label></div><p id="runs-lead" class="lead-line"></p><div id="motor-table" class="tablewrap"></div></section>
+
+<section class="panel" id="accept" data-for="distance"><div class="bar"><h2>Every 180 mm run</h2><label class="from" data-from="accept"></label></div><div id="accept-strip" class="view"></div><div id="distance-table" class="tablewrap"></div>
+  <details class="subpanel"><summary>The robot runs from another sketch</summary><p class="muted">Keep this page connected as an observer. Take the count before the run and again when the robot is still, then measure with a ruler.</p><div class="actions"><button id="external-start">Take start count</button><button id="external-end">Take end count</button></div></details></section>
+
+<section class="panel" id="paths-panel" data-for="odometry"><h2>Recorded paths</h2><div id="path-table" class="tablewrap"></div></section>
+
+<section class="panel" id="report-panel" data-for="reports"><h2>M4 report</h2><p>Calibration table, speed against PWM, interrupt against PCNT and the 180 mm runs on paper-ready pages. It uses robot measurements only, including files you opened, and shows what is still missing.</p><p><a class="primary link-button" id="open-report" href="m4/report.html" target="_blank">Open the M4 report</a></p><h3>Files for your submission</h3><p>M4 asks for three things: the calibration table, the speed against PWM plot and the interrupt against PCNT comparison.</p><table class="tasks" id="submit"></table><h3>Everything else</h3><div class="actions"><button data-export="report" class="primary">Export everything (JSON)</button><button data-export="wave">Signals CSV</button><button data-export="raw">Motor readings CSV</button><button data-export="dead">Dead zone CSV</button><button data-export="odometry">Position CSV</button><button data-export="distance">180 mm runs CSV</button><button data-export="profile">Robot numbers JSON</button></div><p class="muted">Rejected trials stay in the files with their reason. Simulation rows are marked synthetic.</p></section>
+
+</div><aside class="panel readings" id="readings" aria-label="All robot readings"><div class="bar"><h2>All readings</h2><span id="run-phase" class="state-chip">No data</span></div><div id="readings-body"></div></aside></div></main>
 </body>
 </html>

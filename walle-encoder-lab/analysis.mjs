@@ -64,7 +64,7 @@ export function calibrateTrials(rows, key) {
     .map(row => row.id);
   return { ...s, unusual };
 }
-export function pwmLevels(input, cap = 127) {
+export function pwmLevels(input, cap = 255) {
   const values = input.trim().split(/[ ,]+/).map(value => numberIn(value, 1, cap, 'PWM level', true));
   if (values.length < 2 || values.length > 10 || values.some((value, i) => i > 0 && value <= values[i - 1])) {
     throw Error('Enter 2–10 distinct, increasing PWM levels.');
@@ -103,7 +103,8 @@ export function waveform(capture) {
     const period = stats(completeCycles).mean;
     const high = stats(trace.high).mean;
     Object.assign(trace, { period, high, hz: positive(period) ? 1e6 / period : null,
-      duty: positive(period) && high !== null ? 100 * high / period : null });
+      // Whole cycles only: averaging highs and periods apart can pass 100% when the wheel changes speed.
+      duty: positive(period) ? 100 * trace.high.slice(0, trace.rise.length - 1).reduce((sum, us) => sum + us, 0) / (trace.rise.at(-1) - trace.rise[0]) : null });
   }
   for (let i = 0; i < 2; i++) {
     if (!(capture.mask & (1 << i))) continue;

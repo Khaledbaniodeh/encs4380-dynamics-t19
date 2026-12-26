@@ -4,7 +4,7 @@ export function parseLine(line) {
   const id = s => integer(s, 1, 2147483647);
   const u32 = s => integer(s, 0, 4294967295);
   const ticks = s => integer(s, -2147483648, 2147483647);
-  const byte = s => integer(s, 0, 180);
+  const byte = s => integer(s, 0, 255);
   const flag = s => /^[01]$/.test(s ?? '');
   const token = s => /^[A-Za-z-]{1,24}$/.test(s ?? '');
   const shapes = {
@@ -17,6 +17,8 @@ export function parseLine(line) {
     R: [id, token, u32, ticks, ticks, ticks, ticks],
   };
   const checks = shapes[tag];
+  // Newer sketches also report their highest PWM.
+  if (tag === 'H' && fields.length === 6) checks.push(s => integer(s, 1, 255));
   if (!Array.isArray(checks) || fields.length !== checks.length || !checks.every((check, i) => check(fields[i]))) return null;
   return { tag, fields: fields.map(s => /^-?\d+$/.test(s) ? Number(s) : s) };
 }
@@ -47,7 +49,7 @@ export class LabSerial {
     this.heart = setInterval(() => {
       if (this.verified && !this.closing) this.notify('PING').catch(() => this.fail('Serial heartbeat failed.'));
     }, 200);
-    return { ready: !!frame[3], distance: !!frame[4] };
+    return { ready: !!frame[3], distance: !!frame[4], maxPwm: frame[5] ?? 180 };
   }
   async read() {
     const decoder = new TextDecoder();

@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M4 report | WALL.E, Team T19</title><link rel="stylesheet" href="../m5/report.css?v=9"><style>.sheet .soft{fill:#4c5a66;font-size:12px}figure svg text{font-family:'Inter Tight',system-ui,sans-serif}figure .dot circle{fill:#fff;stroke-width:2}figure .dot text{fill:#14202b;font-size:11px;font-weight:700}.files{padding-top:14px}#why{margin:0 0 10px}</style></head><body>
+<div class="tools"><a href="../m4.html#reports">Back to the lab</a><label><input type="checkbox" id="practice"> Practice copy with simulation runs</label><button id="print">Print or save as PDF</button></div>
+<div class="side screen"><h2>Before you submit</h2><ul id="todo"></ul></div>
+<main class="sheet"><p id="watermark" hidden>Practice copy. Simulation data, not evidence. Do not submit.</p>
+<header><div><h1>M4 Motors and encoders</h1><p>WALL.E, Team T19. ENCS4380 Interfacing Techniques.</p></div><dl><div><dt>Date</dt><dd id="date"></dd></div><div><dt>Git tag</dt><dd contenteditable="plaintext-only" data-keep="tag" data-hint="M4" aria-label="Git tag"></dd></div><div><dt>Trello list</dt><dd contenteditable="plaintext-only" data-keep="trello" data-hint="Paste the link" aria-label="Trello list"></dd></div><div><dt>Members</dt><dd contenteditable="plaintext-only" data-keep="members" data-hint="Names" aria-label="Members"></dd></div></dl></header>
+<div id="body"></div>
+<section id="notes"><h2>Team notes</h2><div contenteditable="plaintext-only" data-keep="notes" data-hint="Anything the numbers do not show: wheels lifted or on the floor, battery, floor, what you changed between runs." aria-label="Team notes"></div></section>
+<footer>Ruler distances and wheel turns were entered by the team. Counts, speeds and angles were recorded by the robot.</footer></main>
+<script type="module">
+import{collect,render}from'./report.mjs?v=10';import{loadSaved}from'./store.mjs?v=10';import{emptyHistory}from'./data.mjs?v=10';import{narrow}from'./views.mjs?v=10';import{EMPTY_PROFILE,profileFrom}from'../analysis.mjs?v=10';
+const $=id=>document.getElementById(id),read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f;}catch{return f;}},keep=read('walle-m4-report',{}),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;');
+const save=()=>{try{localStorage.setItem('walle-m4-report',JSON.stringify(keep));}catch{}};let data=null,problem='';
+async function load(){try{data=await loadSaved();}catch{data={history:emptyHistory(),files:[],view:{}};problem='This browser did not open the saved measurements. Open the lab first, then reload this page.';}
+ try{data.profile=profileFrom(read('walle-encoder-lab-profile-v1',null));}catch{data.profile=structuredClone(EMPTY_PROFILE);}draw();}
+function draw(){const practice=$('practice').checked,d=collect(data,{practice});$('body').innerHTML=render(d);$('watermark').hidden=!practice;document.body.classList.toggle('practice',practice);
+ const todo=d.needs.filter(e=>!e.done).map(e=>'<li><a href="../m4.html#'+e.section+'">'+esc(e.title)+'</a>: '+esc(e.need)+'.</li>');if(problem)todo.unshift('<li>'+problem+'</li>');if(!data.profile.ticks.every(Boolean))todo.push('<li><a href="../m4.html#calibration">Save the robot numbers</a>, or open walle-profile.json in the lab.</li>');
+ for(const [k,t] of [['trello','Add the Trello list link.'],['members','Add the member names.']])if(!keep[k])todo.push('<li>'+t+'</li>');$('todo').innerHTML=todo.join('')||'<li>Nothing missing. Print it.</li>';}
+$('date').textContent=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+for(const el of document.querySelectorAll('[data-keep]')){if(!el.isContentEditable)el.contentEditable='true';el.textContent=keep[el.dataset.keep]||'';el.oninput=()=>{keep[el.dataset.keep]=el.innerText.trim();save();};el.onblur=draw;}
+$('practice').onchange=draw;narrow.addEventListener('change',()=>data&&draw());$('print').onclick=()=>print();document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load();});await load();
+</script></body></html>

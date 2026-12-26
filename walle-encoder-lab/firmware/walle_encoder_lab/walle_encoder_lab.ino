@@ -12,7 +12,8 @@
 constexpr uint8_t STBY = 19, ADC_PIN = 36;
 constexpr uint8_t IN1[] = {5, 15}, IN2[] = {25, 27}, PWM[] = {26, 18};
 constexpr uint8_t ENCODER[][2] = {{34, 35}, {32, 33}};
-constexpr uint8_t MAX_PWM = 180;
+// WALL.E's own motors are used up to 180. Higher levels are for other motors: check motor, driver and supply ratings first.
+constexpr uint8_t MAX_PWM = 255;
 constexpr uint8_t MAX_DISTANCE_PWM = 127;
 constexpr uint16_t EVENT_LIMIT = 4096;
 constexpr int PCNT_LIMIT = 30000;
@@ -336,7 +337,7 @@ void processLine() {
     portENTER_CRITICAL(&motorLock);
     ended = nullptr;
     portEXIT_CRITICAL(&motorLock);
-    session = emit("H,%ld,WALLE,1,%u,%u\n", id, ready, WALLE_TEAM_DISTANCE_ENABLED);
+    session = emit("H,%ld,WALLE,1,%u,%u,%u\n", id, ready, WALLE_TEAM_DISTANCE_ENABLED, MAX_PWM);
     return;
   }
   if (!session && !command("STOP", 0)) {

@@ -22,6 +22,13 @@ test('signed x4 decoding and waveform timing in both directions', () => {
   assert.equal(b.wheels[0].phase, 90);
   assert.equal(quadratureStep(0,3), 2);
 });
+test('duty stays within a cycle when the wheel changes speed', () => {
+  // A long first high, then quick cycles, then a long high that never completes its cycle.
+  const events = [[100,1],[1100,0],[1200,1],[1250,0],[1300,1],[9300,0]];
+  const a = waveform(signal([], { duration: 9400, events })).traces[0];
+  assert.equal(a.duty, 100 * (1000 + 50) / 1200);
+  assert.ok(a.duty <= 100);
+});
 test('invalid transitions, zero-time events, masking and overflow prefix', () => {
   const c = signal([], { mask: 2, dropped: 140, events: [[0,12],[100,4]] });
   const model = waveform(c);
@@ -51,7 +58,7 @@ test('RPM, mm/s, duty levels, signed difference and wrap', () => {
   assert.equal(delta32(-2147483648,2147483647),1);
   assert.equal(elapsed32(1,4294967294),3);
   assert.deepEqual(pwmLevels('20, 120, 127'),[20,120,127]);
-  assert.throws(() => pwmLevels('20,128'));
+  assert.throws(() => pwmLevels('20,256'));
 });
 test('differential drive straight, spin and exact arc', () => {
   const straight = advancePose(ORIGIN,20,20,50,2);
@@ -85,12 +92,12 @@ test('strict serial and CSV field safety', () => {
   assert.deepEqual(parseLine('H,1,WALLE,1,1,0').fields,[1,'WALLE',1,1,0]);
   assert.equal(parseLine('H,1,UNO,1,1,0'),null);
   assert.equal(parseLine('T,1,2,-3,4,5,6,7,8,0,127,1250').fields[2],-3);
-  for (const pwm of [127, 128, 130, 180]) {
+  for (const pwm of [127, 128, 130, 180, 255]) {
     assert.deepEqual(parseLine(`A,7,RUN,${pwm},0`).fields,[7,'RUN',pwm,0]);
     assert.deepEqual(parseLine(`T,1,2,-3,4,5,6,7,8,${pwm},${pwm},1250`).fields.slice(8,10),[pwm,pwm]);
   }
-  for (const bad of ['toString,1','E,10,16','E,,1','T,1,2,3','A,7,RUN,181,0',
-    'T,1,2,-3,4,5,6,7,8,181,0,1250','R,1,elapsed,Infinity,0,0,0,0']) {
+  for (const bad of ['toString,1','E,10,16','E,,1','T,1,2,3','A,7,RUN,256,0',
+    'T,1,2,-3,4,5,6,7,8,256,0,1250','R,1,elapsed,Infinity,0,0,0,0']) {
     assert.equal(parseLine(bad),null);
   }
   assert.equal(tableCsv(['range','note'], [{ range:-2,note:'=1+1' }]), 'range,note\n-2,"\'=1+1"\n');
@@ -115,7 +122,7 @@ test('acknowledgement timeout, malformed replies and explicit USB loss', async (
   let loss;
   const lost = new Promise(resolve => { loss=resolve; });
   const serial = new LabSerial({requestPort: async () => port}, {onFrame:f=>frames.push(f),onLoss:loss});
-  assert.deepEqual(await serial.open(),{ready:true,distance:false});
+  assert.deepEqual(await serial.open(),{ready:true,distance:false,maxPwm:180});
   assert.ok(tx.every(text => /^(HELLO|PING) /.test(text)));
   await assert.rejects(serial.request('RESET'), /No acknowledgement/);
   input.close();
