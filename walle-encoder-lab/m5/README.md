@@ -4,7 +4,7 @@ ENCS4380 Team T19 — separate from the working M4 Motor & Encoder Lab. This is 
 
 ## Firmware and wiring
 
-- M4: upload `../firmware/walle_encoder_lab/walle_encoder_lab.ino`, open `../m4.html`. Existing M4 waveform capture, calibration storage, distance tests, and 180 manual PWM remain unchanged.
+- M4: upload `../firmware/walle_encoder_lab/walle_encoder_lab.ino`, open `../m4.html`. The M4 page and sketch have their own [guide](../README.md).
 - M5: open `firmware/walle_m5/walle_m5.ino` with the accompanying headers in Arduino IDE. Choose ESP32 Dev Module / DOIT ESP32 DEVKIT V1, Arduino-ESP32 **3.3.7** (same core as M4); install Pololu **VL53L1X 1.3.1** via Library Manager. Wire, WiFi, PCNT and esp_timer are provided by the ESP32 core. Close Serial Monitor before opening Web Serial. Use desktop Chrome/Edge and HTTPS or localhost.
 - Current source references: M4 firmware from Dynamics main 6b87b1e; robotics M3 Combined Test V2 from main ef37244. Pin assignments below do not conflict. GPIO34/35 are input-only and have no internal pull-ups: verify existing encoder signal levels and external biasing before powered tests. GPIO5/15 are existing motor pins; do not change the established wiring.
 - Keep the physical motor supply cutoff accessible. The ESP32 STBY must be held low when reset or disconnected; verify the physical pull-down. PWM is duty, not current limiting. The ADC estimate is not evidence of battery safety; independently verify battery and motor supply/load. Do initial tests with wheels lifted.
