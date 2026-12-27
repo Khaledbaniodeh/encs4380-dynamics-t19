@@ -2,6 +2,23 @@
 
 ENCS4380 Dynamics Lab and Micromouse T19 bench instrumentation. The [Dynamics assignment](https://github.com/Khaledbaniodeh/encs4380-dynamics-t19) is the canonical source. The robotics repository carries a locally usable copy under `tools/walle-encoder-lab/`. The Arduino UNO lab uses its original firmware, count convention, and serial protocol.
 
+## Entrance update, 27 December 2026
+
+The [entrance](index.html) now shows WALL.E in 3D instead of the maze recording. The M4 and M5 pages, both sketches, the wiring and the serial protocols are unchanged.
+
+![Control Lab entrance with the 3D robot](docs/control-lab-3d.png)
+
+- **Modes.** Park, Eco, Normal and Sport change the driving speed and the page colour. Eco only drives slower; saving battery power is not built.
+- **Body and X-ray.** X-ray shows the motors, the wiring and the signals between the parts. Drag, or use the arrow keys, to look from another side.
+- **Opening a lab.** The robot comes apart, the camera goes to the part that lab is about, and the lab page grows out of it: the motor and its encoder for M4, the distance sensor for M5. A click or Enter skips it, Esc cancels it. With reduced motion or paused drawings it is a short fade.
+- **Slow devices.** The page measures its own speed and lowers the picture quality if needed. Without a graphics card or an internet connection it shows a still picture, and the links work as before.
+
+![M4 opening: the motor taken apart](docs/open-m4.png)
+
+It is an illustration. The drive and its readings are made up, and nothing is read from or sent to the robot. It is a tidied version of our robot, not an exact copy. File list and settings: [robot/README.md](robot/README.md).
+
+**Status:** checked in Chrome on one laptop, at desktop and phone sizes, and with a slowed-down processor. It has not been tried on a real phone yet.
+
 ## M4 update, 26 December 2026
 
 The [M4 page](m4.html) now has the same layout and drawings as M5, and measurements survive a reload. **The M4 sketch changed:** upload it again to use PWM above 180. The M5 sketch, the wiring and the pins are unchanged.
@@ -36,7 +53,7 @@ The entrance and the M5 page were redesigned in the dark Dynamics Lab theme. M4,
 
 **Entrance** ([index.html](index.html))
 
-- The maze plays a recorded simulation of an Explore, Return and Race run on the team's 8x8 maze. The page only plays moves back; it contains no solver.
+- (Replaced by the 3D robot on 27 December.) The maze played a recorded simulation of an Explore, Return and Race run on the team's 8x8 maze. The page only played moves back; it contains no solver.
 - Each milestone has a moving drawing you can use. M4: drag the wheel and watch A, B and the ticks. M5: compare an unsteered and a steered run, or press Push. M6: eight right turns, with a dial that shows the 5 degree limit. M7: a 4x4 maze. M6 and M7 are drawings only; their labs are not built yet.
 - The **Open WALL.E encoder lab** button on the Dynamics Lab homepage opens this page with the same encoder entrance as the Arduino motor lab. Escape cancels it.
 - Pause drawings stops all motion. Devices set to reduced motion start paused.
