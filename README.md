@@ -41,7 +41,9 @@ M4 remains at [Motor & Encoder Lab](walle-encoder-lab/m4.html). M5 has a separat
 
 **Update, 26 December 2026:** the M4 page now matches M5: a drawing that follows the encoders in the 180 mm test, autosave, opening of saved files, replay, and a printable [M4 report](walle-encoder-lab/m4/report.html). Manual PWM goes up to 255 with a warning above 180, which needs the new M4 sketch. See [the M4 update](walle-encoder-lab/README.md#m4-update-26-december-2026).
 
-**Update, 27 December 2026:** the Control Lab entrance shows WALL.E in 3D, with driving modes and an X-ray view, and the robot comes apart when M4 or M5 opens. The lab pages and the firmware are unchanged. See [the entrance update](walle-encoder-lab/README.md#entrance-update-27-december-2026).
+**Update, 27 December 2026:** the Control Lab entrance shows WALL.E in 3D, with driving modes and an X-ray view, and the robot comes apart when M4 or M5 opens. The firmware is unchanged. See [the entrance update](walle-encoder-lab/README.md#entrance-update-27-december-2026).
+
+**Update, 27 December 2026, M5:** the M5 page draws WALL.E in 3D from the readings of the run, compares two saved runs and shows a close-up of the stop. A fault that could lose saved runs is fixed. The firmware is unchanged. See [the M5 update](walle-encoder-lab/README.md#m5-3d-view-and-fixes-27-december-2026).
 
 ![WALL.E Control Lab entrance](walle-encoder-lab/docs/control-lab-3d.png)
 

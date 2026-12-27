@@ -2,9 +2,35 @@
 
 ENCS4380 Dynamics Lab and Micromouse T19 bench instrumentation. The [Dynamics assignment](https://github.com/Khaledbaniodeh/encs4380-dynamics-t19) is the canonical source. The robotics repository carries a locally usable copy under `tools/walle-encoder-lab/`. The Arduino UNO lab uses its original firmware, count convention, and serial protocol.
 
+## M5 3D view and fixes, 27 December 2026
+
+The [M5 page](m5/) draws WALL.E in 3D inside its corridor, moved by the readings of the run. The sketches, the wiring and the serial protocols are unchanged, so nothing needs to be flashed again.
+
+![M5 during a simulated run, with the robot in 3D](docs/m5-3d.png)
+
+- **3D or Top view.** Both draw the same readings, live and in a replay. Drag to look from another side, or switch to X-ray. Without a graphics card or an internet connection the page uses the Top view, and a device set to reduced motion starts with it.
+- **Start line.** The middle of the robot stands on the line where cell 1 starts, and every distance is measured from that line. 910 mm is five cell pitches, so it ends where cell 5 ends. The centre of cell 5 is at 819 mm. Check with the course staff which point counts before the final attempts.
+- **Close-up of the stop.** When a run reaches its target, the camera moves in and shows the distance from the target, wall contact and the gap on each side. **Save picture** keeps it as an image.
+- **Compare.** The button beside Replay plays two saved runs together and lists their numbers side by side. The second robot is violet and see-through.
+- **Side readings** refresh twice a second, so they can be read. The recorded data keeps every reading.
+- **Fixed, lost runs:** after about 30 full runs the browser storage was full. The page still said "Saved", but the run was gone after a reload. Runs now take about a quarter of the space, so about 160 fit. If the storage does fill up, the page says "Not saved" and keeps the run open until there is room. Older saved runs still open.
+- **Fixed, two tabs:** a run deleted in one tab no longer comes back from another.
+- **Faster opening.** The pages load their code in one step, and M4 and M5 no longer jump while they open.
+
+![M5 close-up of the stop, in simulation](docs/m5-stop.png)
+
+| File | Purpose |
+| --- | --- |
+| `m5/corridor.mjs`, `m5/robot3d.mjs` | Switch between 3D and Top view; the 3D robot driven by readings |
+| `m5/stop.mjs`, `m5/versus.mjs` | Close-up and its picture; numbers for comparing two runs |
+| `m5/runs.mjs` | Compact storage of saved runs |
+| `m5/tests/pages.test.mjs` | Checks that each page lists the code files it loads. After adding or renaming a module, update the `modulepreload` lines between `head:start` and `head:end` |
+
+**Status:** checked in simulation, with a pretend ESP32 on the serial port, at phone and desktop sizes, and with a slowed-down processor. It has not been run with the physical robot or on a real phone yet. Both pictures show simulation, not M5 evidence.
+
 ## Entrance update, 27 December 2026
 
-The [entrance](index.html) now shows WALL.E in 3D instead of the maze recording. The M4 and M5 pages, both sketches, the wiring and the serial protocols are unchanged.
+The [entrance](index.html) now shows WALL.E in 3D instead of the maze recording. This part of the update did not touch the M4 and M5 pages, both sketches, the wiring or the serial protocols.
 
 ![Control Lab entrance with the 3D robot](docs/control-lab-3d.png)
 

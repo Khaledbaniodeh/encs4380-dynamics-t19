@@ -31,6 +31,7 @@ The robot in the drawing is a tidied version of the real one, not a copy. Sizes 
 | `open.mjs` | The opening of a lab: the robot comes apart, the camera goes to one part, the lab page grows out of it. |
 | `walle.bin` | Shapes of the deck, motors, wheel hub, sensors and small boards, packed from the M2 assembly `WALL-E_M2_Assembly_V2.3mf`. |
 | `export_model.py` | Makes `walle.bin` again if the CAD model changes. |
+| `icon.svg` | The icon in the browser tab. |
 | `normal.webp`, `xray.webp` | Still pictures, shown when WebGL or the 3D library is not available. |
 
 The wheels turn exactly as far as the floor moves. Above 115 mm/s the tread and the hub holes blur, as they do to the eye. The gears and the motor core turn much slower than real ones: at the true speed a 60 Hz screen would show them standing still or going backwards.
@@ -50,5 +51,9 @@ The **Open** links in `index.html` carry `data-part="m4"` or `data-part="m5"`. M
 | 0 | 1x, lower if still slow | none | every 12th frame |
 
 Without a graphics card the page keeps the still picture. The robot is prepared in small pieces, so the page can be used while it loads.
+
+## On the M5 page
+
+`m5/robot3d.mjs` uses the same model, light and quality steps, but there the robot is moved only by readings: telemetry, the simulation or a saved run. The parts it swaps are marked with `*` in `view.mjs`. Without a graphics card M5 uses its Top view instead of a still picture.
 
 three.js 0.170.0 comes from jsDelivr. Checks: `node --test m5/tests/robot.test.mjs`.
