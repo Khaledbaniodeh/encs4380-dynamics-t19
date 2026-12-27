@@ -1,4 +1,4 @@
-import {clamp,profile} from './model.mjs?v=9';
+import {clamp,profile} from './model.mjs?v=10';
 export function simulator(c,id,scenario,callback){
  let elapsed=0,l=0,r=0,x=0,y=0,heading=0,integral=0,wallTarget=0,vl=0,vr=0,stopped=false,touched=0;
  function step(){

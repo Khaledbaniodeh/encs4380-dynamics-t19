@@ -45,3 +45,4 @@
 @media(max-width:800px){.go{padding:9px 18px;font-size:15px}.signal-view{grid-template-columns:minmax(0,1fr)}#discs{max-width:380px;margin:auto;width:100%}.signal-view>*{min-width:0}#fields .wide{grid-column:1/-1}.player .spacer{display:none}.runbar{align-items:center}.travel b.word{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.testing{animation:none}}
 @media(max-width:640px){#replay{scroll-margin-top:226px}}
+@media(max-width:360px){#submit th,#submit td{padding-left:3px;padding-right:3px;overflow-wrap:anywhere}#submit .actions button{white-space:normal;padding-inline:6px}.scenario-label{white-space:normal;flex-wrap:wrap;min-width:0}.scenario-label select{max-width:100%}}

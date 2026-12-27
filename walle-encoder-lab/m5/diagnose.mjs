@@ -1,8 +1,10 @@
 // Explains a run from its own telemetry: what happened, where, which part, and what to check. Never commands the robot.
-import {fields} from './model.mjs?v=9';
+import {fields} from './model.mjs?v=10';
 export const PITCH=182,BODY=110; // cell pitch; the robot measures 110 x 110 mm
 const mm=(v,d=0)=>Number.isFinite(v)?v.toFixed(d)+' mm':'unknown',sec=v=>Number.isFinite(v)?(v/1000).toFixed(1)+' s':'unknown';
-export const cellAt=x=>Math.max(1,Math.floor((x+PITCH/2)/PITCH)+1);
+// The middle of the robot starts on the line where cell 1 begins, so 910 mm ends on the line between cells 5 and 6.
+export const cellName=x=>{const k=Math.round(x/PITCH);return k>0&&Math.abs(x-k*PITCH)<=12?'end of cell '+k:'cell '+Math.max(1,Math.floor(x/PITCH)+1);};
+export const cellsFor=c=>Math.max(5,Math.ceil((c.target+BODY/2)/PITCH)); // cells to draw: past the front of the robot at the target
 export function lateral(t,c,calibrated){
  const L=t.left>0&&t.left<=c.wallThreshold,R=t.right>0&&t.right<=c.wallThreshold;
  if(L&&R)return {y:((t.right-c.refR)-(t.left-c.refL))/2,from:'both side sensors'};
@@ -32,7 +34,7 @@ function cause(run,c,last,hit){
  case 'manual-stop':return run.stale?S('USB link','Readings stopped arriving, so the page sent STOP.',['Check the USB cable and that the ESP32 is still powered.','Keep this tab in front during a run.']):S('You','STOP was pressed, so the run is incomplete.',['Clear the run and start again when ready.']);
  case 'no-motion':{const both=dl<1.5&&dr<1.5,side=dl<dr?'Left':'Right',start=last.distance<5;
   if(!both)return Object.assign(S(side+' wheel or its encoder',side+' counted '+mm(Math.min(dl,dr),1)+' in the last second while the other wheel moved '+mm(Math.max(dl,dr),1)+'.',['Lift the wheels and run "'+side+' forward" in the motor test.','Wheel turns but no count: check the '+side.toLowerCase()+' encoder A and B wires and its power.','Wheel does not turn: check that motor, its wires and the driver channel.'],{section:1,text:'Open motor tests'}),{title:side+' wheel stopped counting'});
-  if(hit)return Object.assign(S('Robot against the '+(hit.side==='front'?'wall ahead':hit.side+' wall'),'Contact looks likely at '+mm(hit.x)+', then both wheels stopped turning.',['Move the robot back to the centre of the start cell.',run.config.mode===0?'Open loop cannot steer. Record this drift, then use P or PI.':'Check the side references, then raise Kp in small steps.']),{title:'Hit the '+(hit.side==='front'?'wall ahead':hit.side+' wall')});
+  if(hit)return Object.assign(S('Robot against the '+(hit.side==='front'?'wall ahead':hit.side+' wall'),'Contact looks likely at '+mm(hit.x)+', then both wheels stopped turning.',['Move the robot back to the start line, centred between the walls.',run.config.mode===0?'Open loop cannot steer. Record this drift, then use P or PI.':'Check the side references, then raise Kp in small steps.']),{title:'Hit the '+(hit.side==='front'?'wall ahead':hit.side+' wall')});
   return start?Object.assign(S('Motor power, driver or both motors','Neither wheel moved after Start.',['Check the motor power switch and the battery.','Check STBY on GPIO 19 and the driver supply.','If the wheels only hum, raise Base PWM above the dead zone you measured in M4.'],{section:1,text:'Open motor tests'}),{title:'The robot did not move'}):Object.assign(S('Both wheels','Both wheels stopped after '+mm(last.distance)+'.',['Look for something blocking the robot.','Check the battery under load. A weak battery stops both motors.','Raise PWM a little if it stopped while slowing down.']),{title:'Both wheels stopped turning'});}
  case 'encoder-direction':{const bad=[last.l<0?'Left':'',last.r<0?'Right':''].filter(Boolean),name=bad.join(' and ')||'One';return S(name+' wheel direction',name+' wheel counted backwards ('+mm(last.l,1)+' left, '+mm(last.r,1)+' right).',['Lift the wheels and test "'+(bad[0]||'Left')+' forward".','Wheel turns forward: flip its encoder sign in Settings, Robot.','Wheel turns backward: swap its two motor wires.'],{section:1,text:'Open motor tests'});}
  case 'timeout':return S('Time limit','It covered '+mm(last.distance)+' of '+c.target+' mm in '+sec(last.elapsed)+', about '+avg.toFixed(0)+' mm/s.',[avg>5?'At this speed the run needs about '+Math.ceil(c.target/avg)+' s. Raise the time limit above that, or raise PWM.':'The robot barely moved. Check motor power and PWM.'],{group:'safety',text:'Open time limit'});
@@ -65,7 +67,7 @@ export function diagnose(run,{calibrated=false}={}){
  const bad=checks.filter(k=>!k.ok),failed=!['target','manual-stop'].includes(run.stop)||run.stale;
  const level=failed?'fail':run.stop==='manual-stop'?'stopped':bad.length?'warn':'pass';
  const fix=[...info.fix];if(run.stop==='target')for(const k of bad)if(k.fix)fix.push(k.name+': '+k.fix);
- return {level,title:level==='warn'?'Reached the target, with '+(bad.length===1?'one problem':bad.length+' problems'):info.title||stopName(run.stop),where:run.stop==='target'&&!bad.length?'':mm(last.distance)+' from the start, cell '+cellAt(last.x)+', after '+sec(last.elapsed),part:run.stop==='target'?(bad.length?bad.map(k=>k.name).join(', '):'None'):info.part,what:info.what,fix,go:info.go,checks,events};
+ return {level,title:level==='warn'?'Reached the target, with '+(bad.length===1?'one problem':bad.length+' problems'):info.title||stopName(run.stop),where:run.stop==='target'&&!bad.length?'':mm(last.distance)+' from the start, '+cellName(last.x)+', after '+sec(last.elapsed),part:run.stop==='target'?(bad.length?bad.map(k=>k.name).join(', '):'None'):info.part,what:info.what,fix,go:info.go,checks,events};
 }
 export function motorCheck(command,data,c){
  const [L,R]=command.split(' ').map(Number),last=data.at(-1);if(!last)return {ok:false,text:'No reading arrived during the test. Check USB.'};

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EMPTY_PROFILE, tableCsv } from '../analysis.mjs?v=10';
-import { emptyHistory, endAngle, follow, framesOf, pickRows, poolRows, readingsOf, readLabFile } from '../m4/data.mjs?v=10';
-import { frameAt, moments } from '../m4/replay.mjs?v=10';
-import { calibration, collect, render } from '../m4/report.mjs?v=10';
+import { EMPTY_PROFILE, tableCsv } from '../analysis.mjs?v=11';
+import { emptyHistory, endAngle, follow, framesOf, pickRows, poolRows, readingsOf, readLabFile } from '../m4/data.mjs?v=11';
+import { frameAt, moments } from '../m4/replay.mjs?v=11';
+import { calibration, collect, render } from '../m4/report.mjs?v=11';
 
 const profile = { ...EMPTY_PROFILE, ticks: [20, 20], cpr: [2700, 2700], signs: [1, -1], track: 82, diameter: 43 };
 const csv = rows => tableCsv(Object.keys(rows[0]), rows);

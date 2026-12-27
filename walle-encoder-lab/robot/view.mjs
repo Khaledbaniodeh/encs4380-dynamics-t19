@@ -39,14 +39,25 @@ const LABELS={
 const rpm=v=>{const n=Math.round(Math.abs(v)/(Math.PI*WHEEL)*60);return n?n+' rpm'+(v<0?', back':''):'stopped';};
 const say=s=>s.kind==='go'?s.slowing&&s.see.front<100?'Wall ahead, slowing down':s.see.right>70||s.see.left>70?'Passing an opening':'Driving straight':s.kind==='turn'?'Turning '+(s.to>0?'right':'left')+', '+Math.round(Math.abs(s.turned))+'°':'Stopped in the middle of a cell';
 
+// m5/robot3d.mjs builds its live view on this class. It swaps the parts below marked with *.
 export class Robot{
+ // * Camera places, light, labels and words of this view
+ get homes(){return HOME;}
+ get looks(){return LOOK;}
+ get labels(){return LABELS;}
+ get parked(){return this.mode==='park';}
+ get worldOn(){return this.on;}
+ get reach(){return {span:900,ahead:1};} // floor size, and how much slower it fades out ahead of the robot
+ words(s){return this.parked?(this.rate>.05?'Stopping':this.calm?'Parked':'Parked, wheels turning'):say(s);}
  constructor(box){
-  this.box=box;box.scene=this;this.gaps=[];this.seen=0;this.wait=1500;this.calmest=0;this.pace=0;this.probe=this.inShot=false;this.t=0;this.view='normal';this.mode='park';this.rate=0;this.on=0;this.idle=0;this.ran=0;this.calm=false;this.spin={left:0,right:0};this.light3={...LOOK.park};this.k=0;this.cam={...HOME.normal};this.turn={yaw:0,pitch:0};this.travel={left:0,right:0};this.sharp=1;this.grade=2;this.beat=0;this.shot=null;
+  this.box=box;box.scene=this;this.gaps=[];this.seen=0;this.wait=1500;this.calmest=0;this.pace=0;this.probe=this.inShot=false;this.t=0;this.view='normal';this.mode='park';this.rate=0;this.on=0;this.idle=0;this.ran=0;this.calm=false;this.spin={left:0,right:0};this.light3={...this.looks.park};this.k=0;this.cam={...this.homes.normal};this.turn={yaw:0,pitch:0};this.travel={left:0,right:0};this.sharp=1;this.grade=2;this.beat=0;this.shot=null;this.aside=[];
   const q=s=>box.querySelector(s);this.stage=q('.stage');this.canvas=q('canvas');this.out=q('.readout');this.tags=q('.tags');this.lines=q('.leads');this.back=q('[data-reset]');this.legend=q('.legend');this.photo=q('.still-xray');this.note=q('[data-note]');this.gears=[...box.querySelectorAll('[data-drive]')];for(const b of this.gears)b.onclick=()=>this.drive(b.dataset.drive);
   this.tabs=[...box.querySelectorAll('[data-view]')];for(const b of this.tabs)b.onclick=()=>this.show(b.dataset.view);
   this.read();this.mark();this.back.onclick=()=>{this.turn={yaw:0,pitch:0};this.settle();};
-  this.ready=this.start().catch(e=>{console.warn('3D view not available:',e.message);box.classList.add('still');this.mark();this.photo.src=this.photo.dataset.src;this.out.textContent='Still picture. The moving 3D view needs a graphics card and an internet connection.';});
+  this.ready=this.start().catch(e=>{console.warn('3D view not available:',e.message);this.failed(e);});
  }
+ failed(){this.box.classList.add('still');this.mark();this.photo.src=this.photo.dataset.src;this.out.textContent='Still picture. The moving 3D view needs a graphics card and an internet connection.';} // *
+ lost(){this.dead=true;this.box.classList.remove('live');} // *
  read(){const s=this.s=state(this.t);s.base=Math.abs(s.vl);s.vl*=this.rate;s.vr*=this.rate;s.see=sense(s);return s;}
  // Park, Eco, Normal or Sport. The page takes its colours from data-mode (home.css); the 3D light follows the same accent colour.
  drive(mode){if(!MODES[mode]||mode===this.mode)return;const was=this.mode;this.mode=mode;document.documentElement.dataset.mode=mode;this.mark();this.said=null;if(this.accent)this.accent.set(this.tint());if((was==='park')!==(mode==='park'))this.tagUp();this.settle();}
@@ -60,9 +71,9 @@ export class Robot{
   const r=new T.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true});this.judge(r);
   r.toneMapping=T.NoToneMapping;r.outputColorSpace=T.LinearSRGBColorSpace; // the robot's own material turns light into screen colours (model.mjs)
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;r.autoClear=false;r.setClearColor(0,0);
-  this.U={x:{value:0},time:{value:0},on:{value:0},tint:{value:new T.Color(this.tint())},glow:{value:LOOK.park.glow}};this.accent=new T.Color(this.tint());const m=this.m=await build(T,parts,this.U,{sharp:this.grade>1?8:4}),scene=this.scene=new T.Scene();scene.add(m.root);
+  this.U={x:{value:0},time:{value:0},on:{value:0},tint:{value:new T.Color(this.tint())},glow:{value:this.looks.park.glow}};this.accent=new T.Color(this.tint());const m=this.m=await build(T,parts,this.U,{sharp:this.grade>1?8:4}),scene=this.scene=new T.Scene();scene.add(m.root);
   this.camera=new T.PerspectiveCamera(26,1,12,2600);this.under=new T.PerspectiveCamera(26,1,12,2600);this.light(T,scene,r);await rest();this.floor(T,scene);this.maze(T,scene);this.beams(T,m.root);
-  this.canvas.addEventListener('webglcontextlost',()=>{this.dead=true;this.box.classList.remove('live');});
+  this.canvas.addEventListener('webglcontextlost',()=>this.lost());
   for(const w of m.wires)w.u.z=0; // parked: the wires are dark until it drives
   // Until here the page shows the still picture and stays free to use. this.r tells the rest of the class that the robot is ready.
   if(r.compileAsync)await r.compileAsync(scene,this.camera);this.r=r;
@@ -83,15 +94,15 @@ export class Robot{
  }
  // Dark satin floor. The robot is drawn once more from below into a small picture (twin); the floor shows it, sharp at the wheels and softer higher up.
  floor(T,scene){
-  const mat=this.veil=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uX:this.U.x,uTint:this.U.tint,uGlow:this.U.glow,uTwin:{value:null},uSize:{value:new T.Vector2(1,1)},uSoft:{value:new T.Vector2()},uShow:{value:0},uFar:{value:1}},vertexShader:'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`uniform float uX,uGlow,uShow,uFar;uniform vec3 uTint;uniform sampler2D uTwin;uniform vec2 uSize,uSoft;varying vec2 vP;void main(){float d=length(vP),pool=smoothstep(210.,10.,d);vec3 c=mix(vec3(.030,.048,.072),mix(vec3(.115,.155,.205),vec3(.045,.080,.115),uX),pool)+uTint*uGlow*.42*exp(-d*d/11000.);
+  const mat=this.veil=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uX:this.U.x,uTint:this.U.tint,uGlow:this.U.glow,uTwin:{value:null},uSize:{value:new T.Vector2(1,1)},uSoft:{value:new T.Vector2()},uShow:{value:0},uFar:{value:1},uAhead:{value:this.reach.ahead}},vertexShader:'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`uniform float uX,uGlow,uShow,uFar,uAhead;uniform vec3 uTint;uniform sampler2D uTwin;uniform vec2 uSize,uSoft;varying vec2 vP;void main(){float d=length(vec2(vP.x,vP.y<0.?vP.y*uAhead:vP.y)),pool=smoothstep(210.,10.,d);vec3 c=mix(vec3(.030,.048,.072),mix(vec3(.115,.155,.205),vec3(.045,.080,.115),uX),pool)+uTint*uGlow*.42*exp(-d*d/11000.);
     vec2 b=max(abs(vP)-46.,0.);c*=mix(1.,mix(.42,.75,uX),smoothstep(26.,0.,length(b))*uFar);
     if(uShow>0.){vec2 q=gl_FragCoord.xy/uSize;q.y=1.-q.y;vec4 m=texture2D(uTwin,q);float r=mix(5.5,1.1,m.a);vec4 s=m*2.;for(int i=0;i<10;i++){float a=float(i)*2.39996;s+=texture2D(uTwin,q+vec2(cos(a),sin(a))*sqrt(float(i)+.6)*r*uSoft);}s/=12.;c=c*(1.-s.a*.42*uShow)+s.rgb*.40*uShow;}
     c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/255.;gl_FragColor=vec4(c,smoothstep(330.,120.,d)*mix(1.,.9,uX)*uFar);}`});
-  const g=new T.PlaneGeometry(900,900);g.rotateX(-Math.PI/2);const f=this.ground=new T.Mesh(g,mat);f.renderOrder=-3;scene.add(f);
+  const g=new T.PlaneGeometry(this.reach.span,this.reach.span);g.rotateX(-Math.PI/2);const f=this.ground=new T.Mesh(g,mat);f.renderOrder=-3;scene.add(f);
   const s=this.shade=new T.Mesh(g.clone(),new T.ShadowMaterial({opacity:.6}));s.position.y=.15;s.receiveShadow=true;s.renderOrder=-2;scene.add(s);
  }
- // The maze slides and turns around the robot, so the robot and its labels stay in place
+ // * The maze slides and turns around the robot, so the robot and its labels stay in place
  maze(T,scene){
   const t=track(),w=this.world=new T.Group(),H=50;this.walls=t.walls;const g=new T.BoxGeometry(1,1,1),fade=this.fade=new T.InstancedBufferAttribute(new Float32Array(t.walls.length),1);g.setAttribute('aFade',fade);
   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uOn:this.U.on},vertexShader:'attribute float aFade;varying float vF,vTop,vY,vD;void main(){vF=aFade;vTop=step(.5,normal.y);vY=position.y+.5;vec4 q=modelMatrix*instanceMatrix*vec4(position,1.);vD=length(q.xz);gl_Position=projectionMatrix*viewMatrix*q;}',
@@ -115,12 +126,12 @@ export class Robot{
    c.frustumCulled=false;c.renderOrder=5;spot.renderOrder=6;g.add(c,spot);this.beam[name]={c,spot,own,len:Math.min(this.s.see[name],REACH)};
   }
  }
- // Drag or use the arrow keys to walk round the robot
+ // Drag, or use the left and right keys, to turn the robot the same way as the mouse goes
  hold(){
   const el=this.stage;let from=null;el.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button'))return;from={x:e.clientX,y:e.clientY,...this.turn};el.setPointerCapture(e.pointerId);});
-  el.addEventListener('pointermove',e=>{if(!from)return;this.orbit(from.yaw+(e.clientX-from.x)*.42,e.pointerType==='touch'?from.pitch:from.pitch+(e.clientY-from.y)*.22);});
+  el.addEventListener('pointermove',e=>{if(!from)return;this.orbit(from.yaw-(e.clientX-from.x)*.42,e.pointerType==='touch'?from.pitch:from.pitch+(e.clientY-from.y)*.22);});
   for(const n of ['pointerup','pointercancel'])el.addEventListener(n,()=>{from=null;});
-  el.addEventListener('keydown',e=>{const k={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(k){e.preventDefault();this.orbit(this.turn.yaw+k[0],this.turn.pitch+k[1]);}else if(e.key==='Home'){e.preventDefault();this.back.click();}});
+  el.addEventListener('keydown',e=>{const k={ArrowLeft:[8,0],ArrowRight:[-8,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(k){e.preventDefault();this.orbit(this.turn.yaw+k[0],this.turn.pitch+k[1]);}else if(e.key==='Home'){e.preventDefault();this.back.click();}});
  }
  orbit(yaw,pitch){this.turn={yaw,pitch:clamp(pitch,-14,46)};this.back.hidden=false;this.settle();}
  size(){
@@ -130,12 +141,12 @@ export class Robot{
  }
 
  tagUp(){
-  if(!this.r)return;const small=this.w<520;this.items=LABELS[this.view].filter(l=>!(small&&l.wide));this.tags.innerHTML=this.items.map(l=>'<div class="tag '+l.row+'">'+l.name+'<b></b></div>').join('');this.lines.innerHTML=this.items.map(()=>'<path/><circle r="2.6"/>').join('');
+  if(!this.r)return;const small=this.w<520;this.items=this.labels[this.view].filter(l=>!(small&&l.wide));this.tags.innerHTML=this.items.map(l=>'<div class="tag '+l.row+'">'+l.name+'<b></b></div>').join('');this.lines.innerHTML=this.items.map(()=>'<path/><circle r="2.6"/>').join('');
   this.items=this.items.map((l,i)=>({...l,w:0,h:0,el:this.tags.children[i],value:this.tags.children[i].lastChild,path:this.lines.children[i*2],dot:this.lines.children[i*2+1],shown:null}));
  }
  // Keeps drawing for a moment after a change, even while the robot is parked
  settle(){this.busy=.9;if(!this.running&&this.r){let then=performance.now();this.running=true;const step=now=>{const dt=Math.min(.05,(now-then)/1000);then=now;this.busy-=dt;if(!this.visible||this.resting)this.ease(dt),this.draw();if(this.busy>0)requestAnimationFrame(step);else this.running=false;};requestAnimationFrame(step);}}
- ease(dt){if(this.beam)for(const [n,b] of Object.entries(this.beam))b.len=mix(b.len,Math.min(this.s.see[n],REACH),1-Math.exp(-dt*(1+this.rate)*(b.len>this.s.see[n]?16:7)));const go=this.view==='xray'&&!this.shot?1:0,f=1-Math.exp(-dt*(this.shot?16:6.5));this.k=Math.abs(go-this.k)<.004?go:mix(this.k,go,f);const home=HOME[this.view],a=this.cam,l=LOOK[this.mode],q=this.light3;for(const n in l)q[n]=mix(q[n],l[n],1-Math.exp(-dt*5));if(this.accent)this.U.tint.value.lerp(this.accent,1-Math.exp(-dt*5));a.yaw=mix(a.yaw,home.yaw+this.turn.yaw,f*1.3>1?1:f*1.3);a.pitch=mix(a.pitch,clamp(home.pitch-q.low+this.turn.pitch,5,70),f);a.dist=mix(a.dist,home.dist-q.near,f);if(!this.turn.yaw&&!this.turn.pitch)this.back.hidden=true;}
+ ease(dt){if(this.beam)for(const [n,b] of Object.entries(this.beam))b.len=mix(b.len,Math.min(this.s.see[n],REACH),1-Math.exp(-dt*(1+this.rate)*(b.len>this.s.see[n]?16:7)));const go=this.view==='xray'&&!this.shot?1:0,f=1-Math.exp(-dt*(this.shot?16:6.5));this.k=Math.abs(go-this.k)<.004?go:mix(this.k,go,f);const home=this.homes[this.view],a=this.cam,l=this.looks[this.mode],q=this.light3;for(const n in l)q[n]=mix(q[n],l[n],1-Math.exp(-dt*5));if(this.accent)this.U.tint.value.lerp(this.accent,1-Math.exp(-dt*5));a.yaw=mix(a.yaw,home.yaw+this.turn.yaw,f*1.3>1?1:f*1.3);a.pitch=mix(a.pitch,clamp(home.pitch-q.low+this.turn.pitch,5,70),f);a.dist=mix(a.dist,home.dist-q.near,f);if(!this.turn.yaw&&!this.turn.pitch)this.back.hidden=true;}
  tick(dt){
   if(this.resting)return;const park=this.mode==='park'||!!this.shot;
   // Speed up or brake towards the mode's pace. While the wheels stand still anyway, the new pace applies at once.
@@ -175,6 +186,7 @@ export class Robot{
   const c=this.camera,x=this.U.x.value,o=this.shot,eye=o||this.eye(x),yaw=eye.yaw*rad,pitch=eye.pitch*rad,D=eye.dist,[ax,ay,az]=eye.at;this.look=[ax,ay-(o?0:2*x),az];
   c.position.set(ax-Math.sin(yaw)*Math.cos(pitch)*D,ay+Math.sin(pitch)*D,az-Math.cos(yaw)*Math.cos(pitch)*D);c.lookAt(...this.look);if(o){c.aspect=o.rect[2]/o.rect[3];c.setViewOffset(o.rect[2],o.rect[3],-o.rect[0],-o.rect[1],o.W,o.H);}else{c.aspect=this.w/this.h;c.clearViewOffset();}c.updateMatrixWorld();return D;
  }
+ clear(vx,vz,sn,cs,x){const s=this.s;this.walls.forEach((w,i)=>{const dx=w.x-s.x,dy=w.y-s.y,X=dx*cs-dy*sn,Z=-(dx*sn+dy*cs)+AXLE,front=Math.max(X*vx,Z*vz)/90;this.fade.array[i]=mix(1,.07,clamp(front*1.6,0,1))*mix(1,.62,x);});this.fade.needsUpdate=true;}
  draw(){
   if(!this.r||this.dead||!this.w)return;const {m,s,U,camera:c,r}=this,x=U.x.value=this.k*this.k*(3-2*this.k),a=s.deg*rad;
   for(const q of m.shells){q.transparent=x>.002;q.depthWrite=x<.35;}
@@ -185,22 +197,22 @@ export class Robot{
   for(const [name,b] of Object.entries(this.beam)){const d=b.len;b.own.uLen.value=d;b.spot.position.z=-d+.6;b.spot.scale.setScalar(12+d*.26);b.spot.visible=d<230&&this.on>.01;b.c.visible=this.on>.01;}
   // Camera, and walls that would hide the robot turn almost clear
   const o=this.shot,D=this.aim(),[ax,ay,az]=this.look,flip=this.under;
-  const vx=c.position.x/D,vz=c.position.z/D,sn=Math.sin(a),cs=Math.cos(a);this.walls.forEach((w,i)=>{const dx=w.x-s.x,dy=w.y-s.y,X=dx*cs-dy*sn,Z=-(dx*sn+dy*cs)+AXLE,front=Math.max(X*vx,Z*vz)/90;this.fade.array[i]=mix(1,.07,clamp(front*1.6,0,1))*mix(1,.62,x);});this.fade.needsUpdate=true;
-  this.shade.material.opacity=mix(.46,.14,x);this.key.intensity=mix(2.2,1.1,x);this.rim.color.copy(U.tint.value);this.rim.intensity=this.light3.rim*mix(1,.5,x);this.rim.position.set(-c.position.x*.6-c.position.z*.55,95,-c.position.z*.6+c.position.x*.55);this.world.visible=this.on>.01;this.scene.environmentIntensity=mix(.95,.5,x);
+  const vx=c.position.x/D,vz=c.position.z/D,sn=Math.sin(a),cs=Math.cos(a);this.clear(vx,vz,sn,cs,x);
+  this.shade.material.opacity=mix(.46,.14,x);this.key.intensity=mix(2.2,1.1,x);this.rim.color.copy(U.tint.value);this.rim.intensity=this.light3.rim*mix(1,.5,x);this.rim.position.set(-c.position.x*.6-c.position.z*.55,95,-c.position.z*.6+c.position.x*.55);this.world.visible=this.worldOn>.01;this.scene.environmentIntensity=mix(.95,.5,x);
   // First the robot as the floor sees it: the same camera, mirrored below the floor. Then the real thing.
   const far=this.veil.uniforms.uFar.value=o?o.floor:1;this.ground.visible=this.shade.visible=far>.01;this.shade.material.opacity*=far;this.beat++;
-  if(this.twin&&GRADES[this.grade].twin&&far>.01){const extras=[this.world,this.ground,this.shade,...m.xray,...Object.values(this.beam).flatMap(b=>[b.c,b.spot])],were=extras.map(q=>q.visible);for(const q of extras)q.visible=false;flip.position.set(c.position.x,-c.position.y,c.position.z);flip.lookAt(ax,-ay,az);flip.projectionMatrix.copy(c.projectionMatrix);flip.projectionMatrix.elements[9]*=-1;flip.projectionMatrixInverse.copy(flip.projectionMatrix).invert();U.mirror.value=1;r.setRenderTarget(this.twin);r.clear();r.render(this.scene,flip);r.setRenderTarget(null);U.mirror.value=0;extras.forEach((q,i)=>{q.visible=were[i];});}
+  if(this.twin&&GRADES[this.grade].twin&&far>.01){const extras=[this.world,this.ground,this.shade,...this.aside,...m.xray,...Object.values(this.beam).flatMap(b=>[b.c,b.spot])],were=extras.map(q=>q.visible);for(const q of extras)q.visible=false;flip.position.set(c.position.x,-c.position.y,c.position.z);flip.lookAt(ax,-ay,az);flip.projectionMatrix.copy(c.projectionMatrix);flip.projectionMatrix.elements[9]*=-1;flip.projectionMatrixInverse.copy(flip.projectionMatrix).invert();U.mirror.value=1;r.setRenderTarget(this.twin);r.clear();r.render(this.scene,flip);r.setRenderTarget(null);U.mirror.value=0;extras.forEach((q,i)=>{q.visible=were[i];});}
   // The robot stands still in its own picture and only the wheels turn, so the shadow does not need to be redrawn every time
   r.shadowMap.needsUpdate=x<.99&&far>.01&&(!!o||this.beat%GRADES[this.grade].shade===1);r.clear();r.render(this.scene,c);
   if(!o)this.write();
  }
  write(){
-  const {w,h,s}=this,now=performance.now(),parked=this.mode==='park',text=parked?(this.rate>.05?'Stopping':this.calm?'Parked':'Parked, wheels turning'):say(s);if(text!==this.said&&(parked||!this.said||now-(this.saidAt||0)>(this.mode==='sport'?350:0))){this.said=text;this.saidAt=now;this.out.textContent=text;}
+  const {w,h,s}=this,now=performance.now(),parked=this.parked,text=this.words(s);if(text!==this.said&&(parked||!this.said||now-(this.saidAt||0)>(this.mode==='sport'?350:0))){this.said=text;this.saidAt=now;this.out.textContent=text;}
   const fresh=parked||now-(this.wrote||0)>90;if(fresh)this.wrote=now; // numbers change ten times a second, slow enough to read
   const v=this.v||(this.v=new this.T.Vector3()),low=this.view==='xray'&&this.w>=520;
   for(const row of ['top','low']){
    const l=(this.items||[]).filter(q=>q.row===row);if(!l.length)continue;
-   for(const q of l){const t=parked?q.rest:q.text(s);if(t!==q.shown&&(fresh||q.shown===null)){q.value.textContent=t;q.shown=t;q.stale=true;}const [px,...rest]=q.at;v.copy(this.m.C(q.near&&this.camera.position.x>0?-px:px,...rest)).project(this.camera);q.px=(v.x+1)/2*w;q.py=(1-v.y)/2*h;}
+   for(const q of l){const t=parked?q.rest:q.text(s);if(t!==q.shown&&(fresh||q.shown===null)){q.value.textContent=t;q.shown=t;q.stale=true;}const [px,...rest]=typeof q.at==='function'?q.at(s):q.at;v.copy(this.m.C(q.near&&this.camera.position.x>0?-px:px,...rest)).project(this.camera);q.px=(v.x+1)/2*w;q.py=(1-v.y)/2*h;}
    // Measuring makes the browser lay the page out again, so do it only for labels whose text changed
    for(const q of l)if(q.stale){q.w=Math.max(q.w,q.el.offsetWidth);q.h=q.el.offsetHeight;q.stale=false;}
    const X=spread(l.map(q=>({w:q.w,x:q.px})),w,10);

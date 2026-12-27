@@ -1,8 +1,8 @@
 // Plays a recorded run back from its saved readings, on the same drawing the live test uses. It never talks to the robot.
-import { graph } from '../m5/chart.mjs?v=9';
-import { reasonName } from './diagnose.mjs?v=10';
-import { follow, framesOf } from './data.mjs?v=10';
-import { CellView, COLORS, CounterView, FloorView, SIDE, SpeedView } from './views.mjs?v=10';
+import { graph } from '../m5/chart.mjs?v=10';
+import { reasonName } from './diagnose.mjs?v=11';
+import { follow, framesOf } from './data.mjs?v=11';
+import { CellView, COLORS, CounterView, FloorView, SIDE, SpeedView } from './views.mjs?v=11';
 
 const n = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1') : '—';
 const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');

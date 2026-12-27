@@ -1,5 +1,5 @@
 // Keeps the measurements in this browser (IndexedDB), so a reload loses nothing. Nothing is sent anywhere.
-import { emptyHistory, KINDS } from './data.mjs?v=10';
+import { emptyHistory, KINDS } from './data.mjs?v=11';
 
 export const CHUNK = 500;
 const NAME = 'walle-m4', LOCK = 'walle-m4-writer';

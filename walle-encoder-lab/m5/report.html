@@ -1,4 +1,7 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M5 report | WALL.E, Team T19</title><link rel="stylesheet" href="report.css?v=9"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M5 report | WALL.E, Team T19</title>
+<!-- head:start --><link rel="icon" href="../robot/icon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><link rel="stylesheet" href="report.css?v=10">
+<link rel="modulepreload" href="report.mjs?v=10"><link rel="modulepreload" href="model.mjs?v=10"><link rel="modulepreload" href="readings.mjs?v=10"><link rel="modulepreload" href="safety.mjs?v=10"><link rel="modulepreload" href="diagnose.mjs?v=10"><link rel="modulepreload" href="gains.mjs?v=10"><link rel="modulepreload" href="chart.mjs?v=10"><link rel="modulepreload" href="runs.mjs?v=10"><!-- head:end --></head><body>
 <div class="tools"><a href="./">Back to the lab</a><label><input type="checkbox" id="practice"> Practice copy with simulation runs</label><button id="print">Print or save as PDF</button></div>
 <div class="side screen"><h2>Before you submit</h2><ul id="todo"></ul><details id="pick"><summary>Gain runs in the report</summary><p>By default, the latest finished run for each setting.</p><div id="pick-list"></div></details></div>
 <main class="sheet"><p id="watermark" hidden>Practice copy. Simulation data, not evidence. Do not submit.</p>
@@ -7,11 +10,11 @@
 <section id="notes"><h2>Team notes</h2><div contenteditable="plaintext-only" data-keep="notes" data-hint="Anything the numbers do not show: floor, battery, what you changed between runs."></div></section>
 <footer>Distances marked "by ruler", wall contact and centre were entered by the team. Everything else is recorded by the robot at 10 readings per second. Drift by encoders is an estimate.</footer></main>
 <script type="module">
-import {collect,render} from './report.mjs?v=9';import {defaults,currentSeries} from './model.mjs?v=9';import {gainName} from './gains.mjs?v=9';
+import {collect,render} from './report.mjs?v=10';import {defaults,currentSeries} from './model.mjs?v=10';import {gainName} from './gains.mjs?v=10';import {loadRuns} from './runs.mjs?v=10';
 const $=id=>document.getElementById(id),load=(k,f)=>{try{return JSON.parse(localStorage.getItem('walle-m5-v1-'+k))??f;}catch{return f;}},keep=load('report',{}),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;');
 const save=()=>{try{localStorage.setItem('walle-m5-v1-report',JSON.stringify(keep));}catch{}};
 function draw(){
- const practice=$('practice').checked,runs=load('runs',[]),data=collect({runs,series:currentSeries(load('series',null),runs),calibration:load('calibration',null),preference:load('preference','').trim(),config:{...defaults,...load('config',{})}},{practice,gainIds:practice?null:keep.gainIds||null});
+ const practice=$('practice').checked,runs=loadRuns(),data=collect({runs,series:currentSeries(load('series',null),runs),calibration:load('calibration',null),preference:load('preference','').trim(),config:{...defaults,...load('config',{})}},{practice,gainIds:practice?null:keep.gainIds||null});
  $('body').innerHTML=render(data);$('watermark').hidden=!practice;document.body.classList.toggle('practice',practice);
  const todo=data.needs.filter(e=>!e.done).map(e=>'<li><a href="index.html#section-'+e.section+'">'+esc(e.title)+'</a>: '+esc(e.need)+'.</li>');
  if(data.passes&&data.attempts.slice(-3).some(r=>!r.physical?.video))todo.push('<li>Add the video link to each passing run. M5 asks for a video of three passing runs.</li>');for(const [k,t] of [['trello','Add the Trello list link.'],['members','Add the member names.']])if(!keep[k])todo.push('<li>'+t+'</li>');

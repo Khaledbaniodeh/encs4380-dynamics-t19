@@ -1,16 +1,16 @@
-import { LabSerial } from './serial.mjs?v=10';
+import { LabSerial } from './serial.mjs?v=11';
 import { advancePose, calibrateTrials, CONVENTION, delta32, difference, distanceTrial, elapsed32, EMPTY_PROFILE, numberIn,
-  ORIGIN, profileFrom, pwmLevels, stats, tableCsv, waveCsv, waveform, wheelSpeed } from './analysis.mjs?v=10';
-import { SafetySession } from './m5/safety.mjs?v=9';
-import { graph } from './m5/chart.mjs?v=9';
-import { SimulatedRobot, SIM_PROFILE, SCENARIOS } from './m4/simulation.mjs?v=10';
-import { explainCapture, explainError, explainRun, explainTrial, reasonName } from './m4/diagnose.mjs?v=10';
-import { battery, evidence, readings } from './m4/panel.mjs?v=10';
-import { bestSet, chosen as chosenSet, emptyHistory, endAngle, fillSpeeds, follow, HOLDS, oneSet, pickRows, poolRows, readingsOf, readLabFile, side, straightTo } from './m4/data.mjs?v=10';
-import { CHUNK, Keeper } from './m4/store.mjs?v=10';
-import { Replay } from './m4/replay.mjs?v=10';
+  ORIGIN, profileFrom, pwmLevels, stats, tableCsv, waveCsv, waveform, wheelSpeed } from './analysis.mjs?v=11';
+import { SafetySession } from './m5/safety.mjs?v=10';
+import { graph } from './m5/chart.mjs?v=10';
+import { SimulatedRobot, SIM_PROFILE, SCENARIOS } from './m4/simulation.mjs?v=11';
+import { explainCapture, explainError, explainRun, explainTrial, reasonName } from './m4/diagnose.mjs?v=11';
+import { battery, evidence, readings } from './m4/panel.mjs?v=11';
+import { bestSet, chosen as chosenSet, emptyHistory, endAngle, fillSpeeds, follow, HOLDS, oneSet, pickRows, poolRows, readingsOf, readLabFile, side, straightTo } from './m4/data.mjs?v=11';
+import { CHUNK, Keeper } from './m4/store.mjs?v=11';
+import { Replay } from './m4/replay.mjs?v=11';
 import { CellView, COLORS, CounterView, deadText, DeadView, deadZone, DiscView, dotStrip, FloorView, levelMeans, pwmPlot, RulerView,
-  narrow, Scope, SIDE, SpeedView, TurnView } from './m4/views.mjs?v=10';
+  narrow, Scope, SIDE, SpeedView, TurnView } from './m4/views.mjs?v=11';
 
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];

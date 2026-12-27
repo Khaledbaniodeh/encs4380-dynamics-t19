@@ -1,6 +1,6 @@
 // Drawings for the M4 tests. They only show counts that arrived over USB; nothing here moves the robot.
-import { robotArt } from '../m5/robot.mjs?v=9';
-import { quadratureStep } from '../analysis.mjs?v=10';
+import { robotArt } from '../m5/robot.mjs?v=10';
+import { quadratureStep } from '../analysis.mjs?v=11';
 
 export const LEFT = '#7fe0ff', RIGHT = '#ffb067', COLORS = [LEFT, RIGHT], SIDE = ['Left', 'Right'];
 // Phones get narrower drawings with the same text size instead of a shrunk picture.

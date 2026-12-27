@@ -15,3 +15,15 @@ test('the packed CAD file opens and every triangle points at a real corner',()=>
  const b=gunzipSync(readFileSync(new URL('../../robot/walle.bin',import.meta.url))),n=b.readUInt32LE(0),head=JSON.parse(b.toString('utf8',4,4+n));let o=4+n;
  for(const [name,v,t] of head){o+=v*6;let i=0;for(let k=0;k<t*3;k++){i+=b.readInt16LE(o);o+=2;assert.ok(i>=0&&i<v,name);}}assert.equal(o,b.length);for(const k of ['deck','mark','hub','can','tofboard','gyroboard','driverboard'])assert.ok(head.some(h=>h[0]===k),k);
 });
+// The live 3D corridor of the M5 page
+import {poseOf,wallMap,bend} from '../robot3d.mjs';
+const C={corridor:168,wallThreshold:100,refL:35,refR:35,signL:1,signR:-1,ticksL:20,ticksR:20,track:82,target:910},at=(x,left,right,more={})=>({x,y:0,deg:0,left,right,rawL:x*20,rawR:-x*20,...more});
+test('the live robot stands where the readings say',()=>{const p=poseOf(at(300,25,45,{deg:2}),C,true,true);assert.deepEqual([p.x,p.side,p.deg,p.left,p.right],[300,10,2,300,300]);});
+test('before a run it waits on the start line, but still shows its side offset and wheel positions',()=>{const p=poseOf(at(300,25,45,{deg:2}),C,true,false);assert.deepEqual([p.x,p.side,p.deg,p.left],[0,10,0,300]);});
+test('a wild side reading never puts the robot inside a wall, and lost readings never give a broken place',()=>{assert.equal(poseOf(at(0,1,99),C,true,true).side,29);for(const v of Object.values(poseOf({x:NaN,y:NaN,deg:NaN,left:0,right:0,rawL:NaN,rawR:undefined},C,false,true)))assert.ok(Number.isFinite(v));});
+test('walls: passed pieces are marked, an opening stays open, a lost sensor marks nothing, the rest is not passed yet',()=>{
+ const data=[];for(let x=0;x<=400;x+=5)data.push(at(x,35,x>100&&x<220?250:x>300?0:35));const m=wallMap(data,C,42);
+ assert.ok(m.left.slice(5,17).every(v=>v===1));assert.ok(m.right.slice(10,12).every(v=>v===2));assert.ok(m.left.slice(20).every(v=>v===0));assert.equal(m.right[17],0);
+});
+test('a wall piece is not skipped when readings come far apart',()=>{const m=wallMap([at(0,35,35),at(200,35,35)],C,42);assert.ok(m.left.slice(4,12).every(v=>v===1));});
+test('the line ahead bends towards the slower wheel and is straight at rest',()=>{assert.ok(bend({vl:40,vr:50},C)>0);assert.ok(bend({vl:50,vr:40},C)<0);assert.equal(bend({vl:0,vr:0},C),0);assert.equal(bend({vl:50,vr:50},C),0);});

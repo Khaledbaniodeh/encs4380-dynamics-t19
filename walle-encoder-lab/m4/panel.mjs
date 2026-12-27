@@ -1,6 +1,6 @@
 // Presentation only: the readings panel and the milestone checklist.
-import { reasonName } from './diagnose.mjs?v=10';
-import { deadZone } from './views.mjs?v=10';
+import { reasonName } from './diagnose.mjs?v=11';
+import { deadZone } from './views.mjs?v=11';
 const n = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1') : '—';
 const esc = s => String(s ?? '—').replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const pairs = list => '<div class="pairs">' + list.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('') + '</div>';

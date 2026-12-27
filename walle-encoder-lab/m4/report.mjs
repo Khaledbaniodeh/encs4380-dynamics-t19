@@ -1,10 +1,10 @@
 // Builds the printable M4 report from what the lab saved in this browser. It reports; it never fills in a missing number.
-import { calibrateTrials, waveform } from '../analysis.mjs?v=10';
-import { graph } from '../m5/chart.mjs?v=9';
-import { bestSet, endAngle, fillSpeeds, pickRows, side } from './data.mjs?v=10';
-import { reasonName } from './diagnose.mjs?v=10';
-import { evidence } from './panel.mjs?v=10';
-import { deadText, deadZone, dotStrip, levelMeans, pwmPlot } from './views.mjs?v=10';
+import { calibrateTrials, waveform } from '../analysis.mjs?v=11';
+import { graph } from '../m5/chart.mjs?v=10';
+import { bestSet, endAngle, fillSpeeds, pickRows, side } from './data.mjs?v=11';
+import { reasonName } from './diagnose.mjs?v=11';
+import { evidence } from './panel.mjs?v=11';
+import { deadText, deadZone, dotStrip, levelMeans, pwmPlot } from './views.mjs?v=11';
 
 const n = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1') : '—';
 const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');

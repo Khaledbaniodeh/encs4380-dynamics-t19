@@ -1,5 +1,5 @@
 // Presentation only: turns the latest M5T frame into the engineer's readings panel.
-import {SENSOR_MAP} from './safety.mjs?v=9';
+import {SENSOR_MAP} from './safety.mjs?v=10';
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d).replace(/^-(0(\.0+)?)$/,'$1'):'—';
 const esc=s=>String(s??'—').replaceAll('&','&amp;').replaceAll('<','&lt;');
 const WALLS=['Both walls','Left open','Right open','Both open','Sensor invalid'],PHASES=['Idle','Accelerating','Cruising','Decelerating'];
@@ -17,6 +17,11 @@ export function sensorHelp(t,live){
  if(!off.length)return '';
  if(off.length===3)return 'No distance sensor started'+(t.imu?', but the IMU answers. Check the XSHUT wires on GPIO 23, 14 and 13':' and the IMU is silent. Check 3.3 V, GND, SDA 21 and SCL 22')+', then press EN. The firmware checks sensors only once, at power-up.';
  return off.map(k=>SENSOR_MAP[k].name+' (XSHUT GPIO '+SENSOR_MAP[k].gpio+')').join(' and ')+' did not start. Check that wiring, then press EN.';
+}
+// The panel shows the latest reading, but only twice a second, so the numbers can be read. A change of state (key) shows at once.
+export class Calm{
+ constructor(every=500){this.every=every;this.at=-Infinity;this.key=null;}
+ due(key,now){if(key===this.key&&now-this.at<this.every)return false;this.key=key;this.at=now;return true;}
 }
 export function readings({t,c,live,sim,age,controller,target,runId,bad,firmware}){
  t=t||{};const has=Number.isFinite(t.ms),rpm=v=>n(v*60/(Math.PI*c.diameter),1),fl=t.rawL*c.signL,fr=t.rawR*c.signR;

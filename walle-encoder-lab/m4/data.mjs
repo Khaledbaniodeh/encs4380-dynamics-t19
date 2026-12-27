@@ -1,5 +1,5 @@
 // Recorded rows: which ones to show, how to read them back from saved files, and the path they describe.
-import { advancePose, CONVENTION, delta32, numberIn, ORIGIN, parseWaveCsv, profileFrom, wheelSpeed } from '../analysis.mjs?v=10';
+import { advancePose, CONVENTION, delta32, numberIn, ORIGIN, parseWaveCsv, profileFrom, wheelSpeed } from '../analysis.mjs?v=11';
 
 export const TABLES = ['comparison', 'cpr', 'ticks', 'motor', 'raw', 'odometry', 'distance'];
 export const KINDS = [...TABLES, 'captures'];

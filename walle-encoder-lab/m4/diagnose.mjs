@@ -1,5 +1,5 @@
 // Explains what a capture or a motor run shows: what happened, which part, and what to check. Never commands the robot.
-import { endAngle, side } from './data.mjs?v=10';
+import { endAngle, side } from './data.mjs?v=11';
 const SIDE = ['Left', 'Right'], PINS = [['34', '35'], ['32', '33']];
 const number = (v, d = 0) => Number.isFinite(v) ? v.toFixed(d) : '—';
 const check = (name, ok, value, fix) => ({ name, ok, value, fix });

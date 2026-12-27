@@ -1,10 +1,10 @@
 // Builds the printable M5 report from what the lab saved in this browser. It reports; it never fills in a missing number.
-import {defaults,metrics,status,streak,modes} from './model.mjs?v=9';
-import {evidence} from './readings.mjs?v=9';
-import {diagnose,stopName,BODY,PITCH} from './diagnose.mjs?v=9';
-import {gainName,fairness} from './gains.mjs?v=9';
-import {graph} from './chart.mjs?v=9';
-import {MAPPING} from './safety.mjs?v=9';
+import {defaults,metrics,status,streak,modes} from './model.mjs?v=10';
+import {evidence} from './readings.mjs?v=10';
+import {diagnose,stopName,BODY,PITCH} from './diagnose.mjs?v=10';
+import {gainName,fairness} from './gains.mjs?v=10';
+import {graph} from './chart.mjs?v=10';
+import {MAPPING} from './safety.mjs?v=10';
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d).replace(/^-(0(\.0+)?)$/,'$1'):'—';
 export const palette=['#1f6fd0','#c4500f','#00876c','#8a4fd0','#b8326f','#7a6a00'];
 const PAPER={'#0b131c':'#ffffff','#edf6ff':'#14202b','#22303d':'#e1e6ea','#a5b3c2':'#4c5a66','#bdcbd8':'#7b8893','#d5dfe7':'#25323d','#8fe3b0':'#1f9d62'};

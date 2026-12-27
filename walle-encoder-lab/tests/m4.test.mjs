@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EMPTY_PROFILE, waveform } from '../analysis.mjs?v=10';
-import { LabSerial } from '../serial.mjs?v=10';
-import { captureEdges, SIM_PROFILE, SimulatedRobot, steadySpeed } from '../m4/simulation.mjs?v=10';
-import { explainCapture, explainError, explainRun, explainTrial } from '../m4/diagnose.mjs?v=10';
-import { evidence } from '../m4/panel.mjs?v=10';
-import { countsAt, deadZone, discAngle, dotStrip, levelMeans, pwmPlot, roundSteps } from '../m4/views.mjs?v=10';
+import { EMPTY_PROFILE, waveform } from '../analysis.mjs?v=11';
+import { LabSerial } from '../serial.mjs?v=11';
+import { captureEdges, SIM_PROFILE, SimulatedRobot, steadySpeed } from '../m4/simulation.mjs?v=11';
+import { explainCapture, explainError, explainRun, explainTrial } from '../m4/diagnose.mjs?v=11';
+import { evidence } from '../m4/panel.mjs?v=11';
+import { countsAt, deadZone, discAngle, dotStrip, levelMeans, pwmPlot, roundSteps } from '../m4/views.mjs?v=11';
 
 const capture = (mask, speeds, extra = {}, options) => {
   const c = { mask, duration: 200000, source: 'synthetic', ...captureEdges(mask, 200, speeds, options), ...extra };

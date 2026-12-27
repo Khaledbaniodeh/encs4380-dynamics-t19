@@ -1,6 +1,6 @@
 // A pretend ESP32 that answers protocol v1, so every test can be tried without the robot.
 // It enters the page through the same serial code as the real one, and every row it makes is marked synthetic.
-import { EMPTY_PROFILE } from '../analysis.mjs?v=10';
+import { EMPTY_PROFILE } from '../analysis.mjs?v=11';
 
 export const SIM_PROFILE = { ...EMPTY_PROFILE, name: 'Simulated WALL.E', cpr: [2774, 2774],
   ticks: [19.64, 19.51], signs: [1, -1], diameter: 43, track: 82 };
