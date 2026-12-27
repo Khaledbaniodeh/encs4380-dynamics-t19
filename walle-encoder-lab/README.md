@@ -15,7 +15,7 @@ The [M5 page](m5/) draws WALL.E in 3D inside its corridor, moved by the readings
 - **Side readings** refresh twice a second, so they can be read. The recorded data keeps every reading.
 - **Fixed, lost runs:** after about 30 full runs the browser storage was full. The page still said "Saved", but the run was gone after a reload. Runs now take about a quarter of the space, so about 160 fit. If the storage does fill up, the page says "Not saved" and keeps the run open until there is room. Older saved runs still open.
 - **Fixed, two tabs:** a run deleted in one tab no longer comes back from another.
-- **Faster opening.** The pages load their code in one step, and M4 and M5 no longer jump while they open.
+- **Faster opening.** The pages load their code in one step, and M4 and M5 no longer jump while they open. **Connect ESP32** and **Simulation** stay off until the page is ready, so an early click is not lost.
 
 ![M5 close-up of the stop, in simulation](docs/m5-stop.png)
 

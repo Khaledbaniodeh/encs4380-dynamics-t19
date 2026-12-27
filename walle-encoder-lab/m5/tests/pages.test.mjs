@@ -8,3 +8,5 @@ for(const page of ['index.html','m4.html','m5/index.html','m5/report.html','m4/r
  const said=[...s.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map(m=>join(page,m[1]));assert.deepEqual([...said].sort(),[...need].sort());assert.equal(new Set(said.map(k=>k.split('?')[0])).size,said.length,'one file under two versions');
  for(const [,u] of s.matchAll(/<link rel="(?:stylesheet|icon)" href="(?!https:)([^"]+)"/g))assert(existsSync(path.join(root,join(page,u).split('?')[0])),u);assert.match(s,/rel="icon"/);});
 test('no style sheet waits for another one',()=>{for(const f of ['home.css','lab.css','m5/style.css','m5/report.css'])assert.doesNotMatch(read(f),/@import/,f);});
+// Before the code arrives a click would do nothing, so these wait for it. render() switches them on. STOP is never switched off.
+test('connection buttons wait for the code, STOP does not',()=>{for(const page of ['m4.html','m5/index.html']){const s=read(page);for(const id of ['connect','simulate','disconnect'])assert.match(s,new RegExp('<button id="'+id+'"[^>]* disabled>'),page+' '+id);assert.match(s,/<button id="stop" class="stop">/,page);}});
