@@ -1,5 +1,7 @@
 // Moving drawings on the milestone page. They explain each task; nothing here talks to the robot or decides its moves.
-import {challenge8,practice4} from './maze-runs.mjs?v=9';
+import {practice4} from './maze-runs.mjs?v=9';
+import {entrance} from './robot/open.mjs?v=1';
+import {Robot} from './robot/view.mjs?v=5';
 const TAU=Math.PI*2,DX=[0,1,0,-1],DY=[1,0,-1,0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),f=v=>v.toFixed(1);
 const edge=(x,y,d)=>d===0?'h'+x+','+(y+1):d===2?'h'+x+','+y:d===1?'v'+(x+1)+','+y:'v'+x+','+y;
 const PACE=[{F:.36,T:.21},{F:.25,T:.17},{F:.16,T:.13}];
@@ -144,10 +146,10 @@ class Turns {
 }
 
 export function mount(doc=document){
- const el=id=>doc.querySelector('[data-scene='+id+']'),scenes=[new Maze(el('maze'),challenge8,{cell:60,ox:4,oy:4,size:17}),new Wheel(el('m4')),new Corridor(el('m5')),new Turns(el('m6')),new Maze(el('m7'),practice4,{cell:42,ox:76,oy:11,size:13})];
- // One switch stops everything. Drawings off screen do not run, and people who prefer less motion start paused.
- let paused=matchMedia('(prefers-reduced-motion:reduce)').matches,then=0;const button=doc.getElementById('motion'),label=()=>{button.textContent=paused?'Play drawings':'Pause drawings';for(const s of scenes)s.paused=paused;};label();button.onclick=()=>{paused=!paused;for(const s of scenes)s.once=false;label();};
+ const el=id=>doc.querySelector('[data-scene='+id+']'),robot=new Robot(el('robot')),scenes=[robot,new Wheel(el('m4')),new Corridor(el('m5')),new Turns(el('m6')),new Maze(el('m7'),practice4,{cell:42,ox:76,oy:11,size:13})];
+ // One switch stops the four milestone drawings; the 3D robot parks and its wheels stop too. Drawings off screen do not run, and people who prefer less motion start paused.
+ let paused=matchMedia('(prefers-reduced-motion:reduce)').matches,then=0;const button=doc.getElementById('motion'),label=()=>{button.textContent=paused?'Play drawings':'Pause drawings';for(const s of scenes)if(s!==robot)s.paused=paused;robot.calm=paused;if(paused)robot.drive('park');};label();button.onclick=()=>{paused=!paused;for(const s of scenes)s.once=false;label();};
  const watch=new IntersectionObserver(list=>{for(const e of list)scenes.find(s=>s.box===e.target).visible=e.isIntersecting;});for(const s of scenes)watch.observe(s.box);
- const frame=now=>{const dt=Math.min(.05,(now-then)/1000);then=now;for(const s of scenes)if(s.visible&&(!paused||s.once))s.tick(dt);requestAnimationFrame(frame);};requestAnimationFrame(now=>{then=now;frame(now);});
- return scenes;
+ const frame=now=>{const dt=Math.min(.05,(now-then)/1000);then=now;for(const s of scenes)if(robot.shot?s===robot:s.visible&&(s===robot||!paused||s.once))s.tick(dt);requestAnimationFrame(frame);};requestAnimationFrame(now=>{then=now;frame(now);});
+ entrance(robot,doc);return scenes;
 }
