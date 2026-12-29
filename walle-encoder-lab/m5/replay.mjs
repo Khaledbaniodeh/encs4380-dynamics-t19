@@ -1,7 +1,8 @@
+import {motionData,postStopNote} from './poststop.mjs?v=1';
 // Plays a recorded run back from its saved readings. It never talks to the robot.
 import {contacts,stopName} from './diagnose.mjs?v=10';
 import {Corridor} from './corridor.mjs?v=1';
-import {graph} from './chart.mjs?v=10';
+import {graph} from './chart.mjs?v=11';
 import {comparable,partner,versus,nameOf} from './versus.mjs?v=10';
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d).replace(/^-(0(\.0+)?)$/,'$1'):'—',esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 // Last reading at or before a moment, so playback never shows data that had not arrived yet.
@@ -22,11 +23,11 @@ export class Replay {
  constructor(el,{onFrame,onClose,onDelete,onExport,result,runs=()=>[],refs=()=>false,tolerance=()=>10}){Object.assign(this,{el,onFrame,onClose,onDelete,onExport,result,runs,refs,tolerance,run:null,other:null,frame:null,speed:1,timer:null});}
  get playing(){return this.timer!==null;}
  open(run,{calibrated,canDelete,saved,compare=false}){
-  this.pause();this.view?.close();this.view=null;this.run=run;this.calibrated=calibrated;this.data=run.data||[];this.other=null;this.begin=this.data[0]?.elapsed||0;this.i=-1;
+  this.pause();this.view?.close();this.view=null;this.run=run;this.calibrated=calibrated;this.data=motionData(run);this.other=null;this.begin=this.data[0]?.elapsed||0;this.i=-1;
   const c=run.config,p=run.physical||{},marks=moments(run,calibrated),source=run.source==='simulation'?'Simulation':run.source==='hardware'?'Robot run':'Imported run',measured=[['Distance',p.distance,'mm'],['Drift',p.drift,'mm'],['Heading',p.heading,'°']].filter(([,v])=>Number.isFinite(v)).map(([k,v,u])=>k+' '+v+(u==='°'?u:' '+u));
   if(p.contact)measured.push(p.contact==='yes'?'Touched wall':'No wall contact');if(p.centre)measured.push(p.centre==='yes'?'Reached the centre':'Missed the centre');
   this.el.hidden=false;
-  this.el.innerHTML='<div class="bar"><h2>Replay: '+esc(run.label||'this run')+'</h2><button data-do="close">Close replay</button></div><p class="muted">'+source+', '+esc(run.section)+', '+c.target+' mm, '+(c.mode>=4?'cruise PWM '+c.cruise:'PWM '+c.pwm)+(c.mode?', Kp '+c.kp:'')+(c.mode>1?', Ki '+c.ki:'')+(run.started?', '+new Date(run.started).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'')+'</p>'
+  this.el.innerHTML='<div class="bar"><h2>Replay: '+esc(run.label||'this run')+'</h2><button data-do="close">Close replay</button></div><p class="muted">'+source+', '+esc(run.section)+', '+c.target+' mm, '+(c.mode>=4?'cruise PWM '+c.cruise:'PWM '+c.pwm)+(c.mode?', Kp '+c.kp:'')+(c.mode>1?', Ki '+c.ki:'')+(run.started?', '+new Date(run.started).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'')+'</p>'+(postStopNote(run)?'<p class="muted">'+esc(postStopNote(run))+'</p>':'')
    +(this.data.length?'<div class="player"><button data-do="play" class="primary">Play</button><input type="range" aria-label="Moment in the run" min="'+this.begin+'" max="'+this.end+'" step="any"><output></output><div class="seg" role="group" aria-label="Replay speed">'+[.5,1,2,4].map(s=>'<button data-speed="'+s+'">'+s+'×</button>').join('')+'</div></div><div class="moments"><span class="muted">Jump to</span>'+marks.map((m,j)=>'<button data-moment="'+j+'" class="'+(m.bad?'bad':'')+'">'+esc(m.label)+' <small>'+n(m.ms/1000)+' s</small></button>').join('')+'</div><div class="rival"><label>Compare with <select data-do="other"></select></label><span data-part="names"></span></div><div class="travel" data-part="numbers"></div><div data-part="corridor"></div><div data-part="versus"></div><div class="grid charts"></div>':'<p class="empty">This run has no saved readings to replay.</p>')
    +'<div data-part="result"></div>'+(saved?'<p class="muted">Measured by ruler: '+(measured.length?esc(measured.join(', ')):'nothing entered')+'.'+(p.notes?' Notes: '+esc(p.notes):'')+'</p>':'')
    +'<div class="actions"><button data-do="export">Export this run (CSV)</button>'+(saved?'<button data-do="delete" class="danger" '+(canDelete?'':'disabled')+'>Delete this run</button>'+(canDelete?'':'<span class="muted">Attempts in the current pass series stay, because passes must be in a row.</span>'):'')+'</div>';
@@ -43,7 +44,7 @@ export class Replay {
  }
  // Show another run next to this one, or none
  against(other){
-  this.other=other;this.i=this.j=-1;this.end=Math.max(this.data.at(-1).elapsed,other?.data.at(-1).elapsed||0);this.range.max=this.end;const line=(name,k,r=this.run,more)=>({name,points:r.data.map(t=>[t.elapsed/1000,t[k]]),...more}),violet={color:'#c3a6ff',dashed:true};
+  this.other=other;this.i=this.j=-1;this.end=Math.max(this.data.at(-1).elapsed,motionData(other).at(-1)?.elapsed||0);this.range.max=this.end;const line=(name,k,r=this.run,more)=>({name,points:(['vl','vr'].includes(k)?motionData(r):r.data).map(t=>[t.elapsed/1000,t[k]]),...more}),violet={color:'#c3a6ff',dashed:true};
   this.el.querySelector('.charts').innerHTML=other?graph('Wheel mismatch: right minus left',[line('This run','error'),line('Other run','error',other,violet)],{yLabel:'mm',band:2,playhead:true})+graph('Sideways drift, from encoders',[line('This run','y'),line('Other run','y',other,violet)],{yLabel:'mm',playhead:true})
    :graph('Wheel mismatch: right minus left',[line('Right − left','error')],{yLabel:'mm',band:2,playhead:true})+graph('Wheel speed',[line('Left','vl'),line('Right','vr')],{yLabel:'mm/s',playhead:true});
   this.el.querySelector('[data-part=names]').innerHTML=other?'<span class="mine">This run</span><span class="theirs">Other run</span>':'';this.el.classList.toggle('two',!!other);
@@ -55,8 +56,8 @@ export class Replay {
  seek(ms){
   this.ms=Math.max(this.begin,Math.min(this.end,ms));this.range.value=this.ms;this.range.setAttribute('aria-valuetext',n(this.ms/1000)+' seconds');this.el.querySelector('output').textContent=n(this.ms/1000)+' / '+n(this.end/1000)+' s';
   for(const h of this.heads){const d=h.dataset;h.style.transform='translateX('+((this.ms/1000-d.min)/(d.max-d.min)*d.width).toFixed(1)+'px)';}
-  const i=frameAt(this.data,this.ms),o=this.other,j=o?frameAt(o.data,this.ms):-1;if(i===this.i&&j===this.j)return;this.i=i;this.j=j;const t=this.frame=this.data[i],c=this.run.config,seen=this.data.slice(0,i+1),done=i===this.data.length-1;
-  this.view.update({c,data:seen,live:true,t,running:!done,fault:done&&!['target','manual-stop'].includes(this.run.stop),stop:done&&this.run.stop,events:contacts(seen,c,this.calibrated),calibrated:this.calibrated,run:this.run,tolerance:this.tolerance(this.run),other:o&&{t:o.data[j],data:o.data.slice(0,j+1),c:o.config,calibrated:this.refs(o)}});const b=o&&o.data[j]||{};
+  const i=frameAt(this.data,this.ms),o=this.other,otherData=motionData(o),j=o?frameAt(otherData,this.ms):-1;if(i===this.i&&j===this.j)return;this.i=i;this.j=j;const t=this.frame=this.data[i],c=this.run.config,seen=this.data.slice(0,i+1),done=i===this.data.length-1||!t.running;
+  this.view.update({c,data:seen,live:true,t,running:!done,fault:done&&!['target','manual-stop'].includes(this.run.stop),stop:done&&this.run.stop,events:contacts(seen.slice(0,this.run.data.length),c,this.calibrated),calibrated:this.calibrated,run:this.run,tolerance:this.tolerance(this.run),other:o&&{t:otherData[j],data:otherData.slice(0,j+1),c:o.config,calibrated:this.refs(o)}});const b=o&&otherData[j]||{};
   this.el.querySelector('[data-part=numbers]').innerHTML=[['Travelled','mm','distance',1],['Mismatch R − L','mm','error',2],['Steering','PWM','correction',2],['Drift, + is left','mm','y',1]].map(([k,u,q,d],x)=>'<div class="'+(x?'':'key')+'">'+k+'<b>'+n(t[q],d)+'<small>'+u+'</small></b>'+(o?'<span class="theirs">'+n(b[q],d)+' '+u+'</span>':'')+'</div>').join('');
   this.onFrame();
  }
