@@ -41,6 +41,7 @@ await hw.locator('#save').click();
 const saved=await hw.evaluate(()=>JSON.parse(localStorage.getItem('walle-m5-v1-runs')).at(-1));assert.equal(saved.postStop.at(-1).phase,5);assert.equal(saved.postStop.at(-1).vl,0);assert(saved.postStop.length>=1);assert.equal(saved.source,'hardware');
 await hw.getByRole('button',{name:'Reports & Export',exact:true}).click();await hw.locator('[data-replay]').last().click();
 assert.match(await hw.locator('#replay').textContent(),/final measured wheel speeds 0.0 \/ 0.0/);await hw.locator('#replay [data-do=close]').click();
+await hw.getByRole('button',{name:'Speed Profile',exact:true}).click();
 await hw.locator('#stop').click();assert(!(await hw.locator('#armed').isChecked()));await hw.locator('#armed').check();await hw.evaluate(()=>window.mockPause());await hw.waitForFunction(()=>!document.querySelector('#armed').checked);await hw.evaluate(()=>window.mockBoot());await hw.waitForFunction(()=>document.querySelector('#connection').textContent.startsWith('Disconnected'));assert(!(await hw.locator('#armed').isChecked()));assert.deepEqual(errors,[]);await hw.close();
 console.log('All ten M5 pages captured at 1366x768 and 1920x1080; no page-level overflow at desktop/mobile sizes. Mock serial tests: lifted/floor safety, calibration, config ACK, normal completion, STOP, stale telemetry and reboot passed.');
 console.log('M5 selector, simulation, saved run, comparison, stop, simulated acceptance rejection and persistence passed');
