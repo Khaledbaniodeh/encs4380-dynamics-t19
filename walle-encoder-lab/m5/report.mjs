@@ -1,4 +1,4 @@
-import {motionData,postStopNote} from './poststop.mjs?v=1';
+import {motionData,postStopNote} from './poststop.mjs?v=2';
 // Builds the printable M5 report from what the lab saved in this browser. It reports; it never fills in a missing number.
 import {defaults,metrics,status,streak,modes} from './model.mjs?v=10';
 import {evidence} from './readings.mjs?v=10';
