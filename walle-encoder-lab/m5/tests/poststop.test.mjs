@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {appendPostStop,motionData,telemetryData,postStopNote,postStopPending} from '../poststop.mjs';
+import {appendPostStop,motionData,telemetryData,postStopNote,postStopPending,postStopExpected} from '../poststop.mjs';
 import {metrics,status,defaults,parse,keys} from '../model.mjs';
 import {pack,unpack} from '../runs.mjs';
 import {plotSet} from '../chart.mjs';
@@ -30,4 +30,32 @@ test('new phase markers retain the existing 39-field M5T protocol',()=>{
   const raw=Object.fromEntries(keys.map(k=>[k,0]));Object.assign(raw,{reason:'target',id:9,ms:100,elapsed:100,phase});
   assert.equal(parse('M5T,'+keys.map(k=>raw[k]).join(',')).phase,phase);
  }
+});
+// The installed firmware: at the cutoff its speed, distance and control phase freeze, and only the raw counts stay live.
+const frozen={vl:51,vr:51.2,l:910,r:910,distance:910,error:0,x:910,y:0,heading:0,deg:0,phase:3,p:.4,i:.2,w:0,base:40,correction:.6};
+const counts=(elapsed,rawL,rawR,extra={})=>frame({...frozen,ms:elapsed+5000,elapsed,rawL,rawR,...extra});
+function countsRun(){const r=run();r.data=[counts(9900,17873,-17757,{running:1,reason:'running',pwmL:40,pwmR:40}),counts(10000,17900,-17780)];return r;}
+test('without capture phases, speed comes only from raw count changes and reaches zero only when the counts stop',()=>{
+ const r=countsRun(),before=metrics(r),original=JSON.stringify(r.data),near=(a,b)=>assert(Math.abs(a-b)<1e-9,a+' is not '+b);
+ assert(postStopExpected(r));assert(!postStopPending(r));
+ for(const bad of [{id:10},{pwmL:1},{running:1},{reason:'manual-stop'},{phase:4},{phase:6},{elapsed:9999},{elapsed:13000},{rawL:undefined},{rawR:1.5}])assert(!appendPostStop(r,counts(10100,17920,-17800,bad)));
+ const a=appendPostStop(r,counts(10100,17920,-17800));
+ near(a.vl,20/defaults.ticksL/.1);near(a.vr,20/defaults.ticksR/.1);near(a.l,910+47/defaults.ticksL);near(a.r,910+43/defaults.ticksR);near(a.distance,(a.l+a.r)/2);near(a.error,a.r-a.l);
+ assert.equal(a.phase,4);assert.equal(a.speed_source,'raw-counts');assert.equal(a.base,0);
+ // A lost packet makes the interval longer; the movement in it is averaged over the real time
+ near(appendPostStop(r,counts(10300,17926,-17800)).vl,6/defaults.ticksL/.2);
+ assert(Object.is(r.postStop.at(-1).vr,0));
+ const end=appendPostStop(r,counts(11500,17926,-17800));assert.equal(end.phase,5);assert(Object.is(end.vl,0)&&Object.is(end.vr,0));
+ assert(!appendPostStop(r,counts(11600,17926,-17800)));
+ assert.equal(JSON.stringify(r.data),original);assert.deepEqual(metrics(r),before);assert.equal(status(r,series),'PASS');
+ assert.match(postStopNote(r),/raw encoder counts: final measured wheel speeds 0\.0 \/ 0\.0/);assert.deepEqual(unpack(pack(r)).postStop,r.postStop);
+ assert.match(plotSet(r.data,'motion',r.config,motionData(r))[0],/11\.50, 0\.00/);assert.equal(telemetryData(r).at(-1).sample_stage,'post-stop');
+});
+test('counts still changing at the end are reported as movement, and a counter wrap is not a jump',()=>{
+ const r=countsRun();appendPostStop(r,counts(10100,17920,-17800));const end=appendPostStop(r,counts(11500,17950,-17800));assert(end.vl>1);assert.doesNotMatch(postStopNote(r),/speeds 0\.0/);
+ const w=countsRun();w.data[0].rawL=2147483640;w.data[1].rawL=2147483645;const s=appendPostStop(w,counts(10100,-2147483641,-17800));assert(Math.abs(s.vl-10/defaults.ticksL/.1)<1e-9);
+});
+test('saved runs, other experiments and simulations gain nothing from raw counts',()=>{
+ const saved=countsRun();assert.deepEqual(telemetryData(saved),saved.data);assert.deepEqual(motionData(saved),saved.data);assert.equal(postStopNote(saved),'');
+ for(const change of [r=>r.source='simulation',r=>r.source='imported-review',r=>r.config.mode=2,r=>r.stop='front-obstacle',r=>r.data.shift()]){const r=countsRun();change(r);assert(!appendPostStop(r,counts(10100,17920,-17800)));assert.equal(r.postStop,undefined);}
 });

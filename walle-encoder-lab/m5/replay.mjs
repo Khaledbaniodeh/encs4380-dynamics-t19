@@ -1,4 +1,4 @@
-import {motionData,postStopNote} from './poststop.mjs?v=1';
+import {motionData,postStopNote} from './poststop.mjs?v=2';
 // Plays a recorded run back from its saved readings. It never talks to the robot.
 import {contacts,stopName} from './diagnose.mjs?v=10';
 import {Corridor} from './corridor.mjs?v=1';
