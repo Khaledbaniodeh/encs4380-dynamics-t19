@@ -17,12 +17,12 @@ export function graph(title,series,{xLabel='Time (s)',yLabel='',equal=false,mark
  if(playhead)body+='<path class="playhead" data-min="'+xmin+'" data-max="'+xmax+'" data-left="'+L+'" data-width="'+(W-L-R)+'" d="M'+L+' '+T+'V'+(H-B)+'" stroke="#f0f1ef" stroke-width="1.5"/>';
  return '<svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(title)+'">'+body+'</svg>';
 }
-export function plotSet(data,group,config={target:910}){
- const p=(name,key,x='elapsed')=>({name,points:data.map(t=>[x==='elapsed'?t.elapsed/1000:t[x],t[key]===-1&&['left','front','right'].includes(key)?NaN:t[key]])});
- if(group==='main')return [plotSet(data,'motion',config)[0],plotSet(data,'errors',config)[0],...plotSet(data,'control',config)];
+export function plotSet(data,group,config={target:910},motion=data){
+ const p=(name,key,x='elapsed',samples=data)=>({name,points:samples.map(t=>[x==='elapsed'?t.elapsed/1000:t[x],t[key]===-1&&['left','front','right'].includes(key)?NaN:t[key]])});
+ if(group==='main')return [plotSet(data,'motion',config,motion)[0],plotSet(data,'errors',config)[0],...plotSet(data,'control',config,motion)];
  if(group==='errors')return [graph('Wheel travel mismatch',[p('Right − left','error')],{yLabel:'mm'}),graph('Heading',[p('Estimated','deg')],{yLabel:'degrees'}),graph('Lateral displacement',[p('Estimated','y','distance')],{xLabel:'Distance (mm)',yLabel:'mm'})];
- if(group==='control')return [graph('Applied PWM',[p('Left','pwmL'),p('Right','pwmR'),p('Base','base')],{yLabel:'PWM'}),graph('Steering components',[p('P','p'),p('I','i'),p('Wall','w')],{yLabel:'PWM'})];
+ if(group==='control')return [graph('Applied PWM',[p('Left','pwmL','elapsed',motion),p('Right','pwmR','elapsed',motion),p('Base','base','elapsed',motion)],{yLabel:'PWM'}),graph('Steering components',[p('P','p'),p('I','i'),p('Wall','w')],{yLabel:'PWM'})];
  if(group==='sensors')return [graph('Distance sensors',[p('Left','left'),p('Front','front'),p('Right','right')],{yLabel:'mm'})];
  if(group==='trajectory')return [graph('Encoder trajectory · equal scale',[{name:'Ideal centre / target',points:[[0,0],[config.target,0]],dashed:true},p('WALL.E','y','x')],{xLabel:'Forward X (mm)',yLabel:'Left Y (mm)',equal:true,markers:true})];
- return [graph('Wheel speed',[p('Left','vl'),p('Right','vr')],{yLabel:'mm/s'}),graph('Wheel distance',[p('Left','l'),p('Right','r'),{name:'Target',points:[[(data[0]?.elapsed||0)/1000,config.target],[(data.at(-1)?.elapsed||1000)/1000,config.target]],dashed:true}],{yLabel:'mm'})];
+ return [graph('Wheel speed',[p('Left','vl','elapsed',motion),p('Right','vr','elapsed',motion)],{yLabel:'mm/s'}),graph('Wheel distance',[p('Left','l','elapsed',motion),p('Right','r','elapsed',motion),{name:'Target',points:[[(motion[0]?.elapsed||0)/1000,config.target],[(motion.at(-1)?.elapsed||1000)/1000,config.target]],dashed:true}],{yLabel:'mm'})];
 }

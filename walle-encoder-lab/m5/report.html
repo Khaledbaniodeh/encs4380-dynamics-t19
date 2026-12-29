@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M5 report | WALL.E, Team T19</title>
 <!-- head:start --><link rel="icon" href="../robot/icon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><link rel="stylesheet" href="report.css?v=10">
-<link rel="modulepreload" href="report.mjs?v=10"><link rel="modulepreload" href="model.mjs?v=10"><link rel="modulepreload" href="readings.mjs?v=10"><link rel="modulepreload" href="safety.mjs?v=10"><link rel="modulepreload" href="diagnose.mjs?v=10"><link rel="modulepreload" href="gains.mjs?v=10"><link rel="modulepreload" href="chart.mjs?v=10"><link rel="modulepreload" href="runs.mjs?v=10"><!-- head:end --></head><body>
+<link rel="modulepreload" href="report.mjs?v=11"><link rel="modulepreload" href="model.mjs?v=10"><link rel="modulepreload" href="readings.mjs?v=10"><link rel="modulepreload" href="safety.mjs?v=10"><link rel="modulepreload" href="diagnose.mjs?v=10"><link rel="modulepreload" href="gains.mjs?v=10"><link rel="modulepreload" href="chart.mjs?v=11"><link rel="modulepreload" href="poststop.mjs?v=1"><link rel="modulepreload" href="runs.mjs?v=10"><!-- head:end --></head><body>
 <div class="tools"><a href="./">Back to the lab</a><label><input type="checkbox" id="practice"> Practice copy with simulation runs</label><button id="print">Print or save as PDF</button></div>
 <div class="side screen"><h2>Before you submit</h2><ul id="todo"></ul><details id="pick"><summary>Gain runs in the report</summary><p>By default, the latest finished run for each setting.</p><div id="pick-list"></div></details></div>
 <main class="sheet"><p id="watermark" hidden>Practice copy. Simulation data, not evidence. Do not submit.</p>
@@ -10,7 +10,7 @@
 <section id="notes"><h2>Team notes</h2><div contenteditable="plaintext-only" data-keep="notes" data-hint="Anything the numbers do not show: floor, battery, what you changed between runs."></div></section>
 <footer>Distances marked "by ruler", wall contact and centre were entered by the team. Everything else is recorded by the robot at 10 readings per second. Drift by encoders is an estimate.</footer></main>
 <script type="module">
-import {collect,render} from './report.mjs?v=10';import {defaults,currentSeries} from './model.mjs?v=10';import {gainName} from './gains.mjs?v=10';import {loadRuns} from './runs.mjs?v=10';
+import {collect,render} from './report.mjs?v=11';import {defaults,currentSeries} from './model.mjs?v=10';import {gainName} from './gains.mjs?v=10';import {loadRuns} from './runs.mjs?v=10';
 const $=id=>document.getElementById(id),load=(k,f)=>{try{return JSON.parse(localStorage.getItem('walle-m5-v1-'+k))??f;}catch{return f;}},keep=load('report',{}),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;');
 const save=()=>{try{localStorage.setItem('walle-m5-v1-report',JSON.stringify(keep));}catch{}};
 function draw(){

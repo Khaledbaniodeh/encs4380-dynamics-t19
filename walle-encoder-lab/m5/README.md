@@ -70,3 +70,21 @@ Reflash the dedicated M5 sketch before connecting. The XSHUT array remains in lo
 Safety confirmation is in memory only, bound to the live connection and the explicitly selected physical setup (lifted wheels / floor corridor). Normal target completion, lifted test completion, navigation, saving, clearing and idle configuration edits preserve it. Reconnection, reset, STOP, serious faults, stale telemetry, page reload and physical setup changes revoke it. Confirm the checklist again after revocation. The physical motor-power cutoff and firmware heartbeat protection remain mandatory. Simulation is never a physical safety confirmation.
 
 The hardware panel captures 20 independent fresh valid side pairs, reports separate mean and population standard deviation, and requires Save & Apply to synchronize references to the ESP32. Old raw calibration remains exportable. Configuration indicators distinguish draft fields, local storage and acknowledged device values.
+
+### Observing wheel speed after target cutoff
+
+A normal hardware Speed Profile or Final Acceptance target stop now retains the original
+controller stop sample and records up to 1.5 s of additional passive encoder observations.
+Motor PWM and STBY are cut at exactly the existing target condition; the controller is
+not stepped during the observation. The existing M5T packet length and handshake are
+unchanged: stopped phase 6 announces capture, 4 marks passive samples, and 5 marks the
+last observation (not necessarily zero speed). Older firmware and saved runs have no
+passive tail and are not retroactively filled in. Keep the robot untouched until the
+capture finishes. STOP, reconfiguration, reconnect or encoder read failure cancels it.
+
+The browser stores these readings separately as `postStop`, extends motion/PWM graphs
+and replay, and includes the raw observations in CSV with `sample_stage=post-stop`.
+Controller and acceptance metrics continue using the original `data` samples, and
+physical acceptance still requires ruler measurements. A partial capture cannot establish
+stopping speed. Reflash the revised M5 sketch before collecting a new speed trace; do not
+rerun or overwrite existing evidence solely to change old graphs.

@@ -6,6 +6,7 @@
 #include <esp_timer.h>
 #include <soc/gpio_struct.h>
 #include "control.h"
+#include "coast.h"
 #include "pcnt_adapter.h"
 using namespace m5;
 constexpr uint8_t STBY=19, IN1[]={5,15}, IN2[]={25,27}, PWM[]={26,18};
@@ -18,6 +19,7 @@ portMUX_TYPE sensorLock=portMUX_INITIALIZER_UNLOCKED, motorLock=portMUX_INITIALI
 bool imu=false,ready=false,session=false;
 Config cfg;
 Pose pose;
+CoastCapture coast;
 Controller control;
 int32_t raw[2]{},zero[2]{},lastProgress[2]{};
 uint32_t lastTick=0,lastPacket=0,runStart=0,heart=0,progress[2]{},runId=0,manualDeadline=0;
@@ -34,6 +36,7 @@ void stopLocked(const char* why){
 void stop(const char* why){
   portENTER_CRITICAL(&motorLock);stopLocked(why);portEXIT_CRITICAL(&motorLock);
   ledcWrite(PWM[0],0);ledcWrite(PWM[1],0);pwmL=pwmR=0;
+  coast.cancel();
 }
 void safety(void*){
   uint32_t now=millis();
@@ -96,6 +99,12 @@ void update(uint32_t now){
   if(!readCounts()){stop("encoder-read");return;}
   if(!running){
     if(pwmL||pwmR)stop(reason);
+    // A normal profiled stop leaves STBY low; these encoder readings cannot drive the motors.
+    if(coast.active){
+      int32_t nl=int32_t(uint32_t(raw[0])-uint32_t(zero[0]))*int(cfg.signL);
+      int32_t nr=int32_t(uint32_t(raw[1])-uint32_t(zero[1]))*int(cfg.signR);
+      coast.observe(now,nl/cfg.ticksL,nr/cfg.ticksR,raw[0],raw[1],cfg.track);
+    }
     // Continue observing encoder counts while idle; do not command motion.
     if(runId==0){zero[0]=zero[1]=0;pose.update(raw[0]*cfg.signL/cfg.ticksL,raw[1]*cfg.signR/cfg.ticksR,periodActual/1000.f,cfg.track);}
     return;
@@ -112,7 +121,7 @@ void update(uint32_t now){
   Reading readings[3];bool detected;snapshot(readings,detected);
   int front=fresh(readings[1],now);
   if(cfg.frontStop>0&&front>0&&front<=cfg.frontStop){stop("front-obstacle");return;}
-  if(pose.distance()>=cfg.target-cfg.comp){stop("target");return;}
+  if(pose.distance()>=cfg.target-cfg.comp){stop("target");if(!strcmp(reason,"target")&&(cfg.mode==4||cfg.mode==5))coast.begin(now,pose,raw[0],raw[1]);return;}
   if(periodActual>100){stop("loop-overrun");return;}
   control.step(cfg,pose,fresh(readings[0],now),fresh(readings[2],now),dt);
   drive(control.left,control.right);
@@ -126,7 +135,7 @@ bool parseConfig(char* save,Config& c){
 }
 void startRun(uint32_t id,bool isManual,int l=0,int r=0,uint32_t time=0){
   if(!ready||!session||running||millis()-heart>=500||!readCounts()){reject("not-ready");return;}
-  zero[0]=raw[0];zero[1]=raw[1];pose=Pose{};control=Controller{};manual=isManual;manualDeadline=time;runId=id;
+  coast.cancel();zero[0]=raw[0];zero[1]=raw[1];pose=Pose{};control=Controller{};manual=isManual;manualDeadline=time;runId=id;
   lastProgress[0]=lastProgress[1]=0;uint32_t now=millis();progress[0]=progress[1]=now;
   portENTER_CRITICAL(&motorLock);runStart=lastControl=now;reason="running";running=true;portEXIT_CRITICAL(&motorLock);
   lastTick=now;
@@ -140,7 +149,7 @@ void command(){
   if(!strcmp(name,"M5PING")){portENTER_CRITICAL(&motorLock);heart=millis();portEXIT_CRITICAL(&motorLock);return;}
   if(!strcmp(name,"M5STOP")){stop("manual-stop");emit("M5A,STOP,0");return;}
   if(running){reject("busy");return;}
-  if(!strcmp(name,"M5CFG")){Config candidate;if(!parseConfig(save,candidate)){reject("configuration");return;}cfg=candidate;emit("M5A,CONFIG,0");return;}
+  if(!strcmp(name,"M5CFG")){Config candidate;if(!parseConfig(save,candidate)){reject("configuration");return;}coast.cancel();cfg=candidate;emit("M5A,CONFIG,0");return;}
   unsigned long id;int n=0;if(!save||!*save){reject("bad-command");return;}
   if(!strcmp(name,"M5START")&&sscanf(save,"%lu %n",&id,&n)==1&&id>0&&save[n]==0){startRun(id,false);return;}
   int l,r;unsigned time;
@@ -152,11 +161,22 @@ void telemetry(uint32_t now){
   Reading rs[3];bool detected;snapshot(rs,detected);
   // ADC is monitor-only; validity means only that the conversion is plausible, not verified.
   adcRaw=analogRead(36);battery=analogReadMilliVolts(36)*.0061f;
+  // Keep the first stopped record at the original stop pose. Tail packets use their actual
+  // encoder sample time, and never re-enable the driver or run the controller.
+  const int coastPhase=coast.phase();
+  const bool passive=coastPhase==4||coastPhase==5;
+  const Pose& measured=passive?coast.pose:pose;
+  const uint32_t sampleTime=passive?coast.sampled:coastPhase==6?coast.started:now;
+  const int32_t sampleRawL=passive?coast.rawL:coastPhase==6?coast.stopRawL:raw[0],sampleRawR=passive?coast.rawR:coastPhase==6?coast.stopRawR:raw[1];
   char packet[480];
   int size=snprintf(packet,sizeof(packet),"M5T,%lu,%lu,%d,%s,%ld,%ld,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.5f,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%lu,%lu,%lu,%lu,%d,%lu,%.3f,%d,%d,%d,%lu,%lu,%lu\n",
-    (unsigned long)now,(unsigned long)runId,int(running),reason,(long)raw[0],(long)raw[1],pose.l,pose.r,pose.vl,pose.vr,pose.x,pose.y,pose.heading,pwmL,pwmR,control.error,control.p,control.i,control.w,control.base,fresh(rs[0],now),fresh(rs[1],now),fresh(rs[2],now),control.wallState,control.phase,int(control.saturated),int(detected),(unsigned long)periodActual,(unsigned long)rs[0].count,(unsigned long)rs[1].count,(unsigned long)rs[2].count,int(adcRaw),(unsigned long)(now-runStart),battery,int(rs[0].ready),int(rs[1].ready),int(rs[2].ready),(unsigned long)(now-rs[0].time),(unsigned long)(now-rs[1].time),(unsigned long)(now-rs[2].time));
+    (unsigned long)sampleTime,(unsigned long)runId,int(running),reason,(long)sampleRawL,(long)sampleRawR,measured.l,measured.r,measured.vl,measured.vr,measured.x,measured.y,measured.heading,pwmL,pwmR,passive?measured.r-measured.l:control.error,passive?0.f:control.p,passive?0.f:control.i,passive?0.f:control.w,passive?0.f:control.base,fresh(rs[0],now),fresh(rs[1],now),fresh(rs[2],now),control.wallState,coastPhase?coastPhase:control.phase,int(!passive&&control.saturated),int(detected),(unsigned long)periodActual,(unsigned long)rs[0].count,(unsigned long)rs[1].count,(unsigned long)rs[2].count,int(adcRaw),(unsigned long)(sampleTime-runStart),battery,int(rs[0].ready),int(rs[1].ready),int(rs[2].ready),(unsigned long)(now-rs[0].time),(unsigned long)(now-rs[1].time),(unsigned long)(now-rs[2].time));
   // Serialize only a complete packet; avoid blocking the motor-control loop.
-  if(size>0&&size<int(sizeof(packet))&&Serial.availableForWrite()>=size)Serial.write((uint8_t*)packet,size);
+  if(size>0&&size<int(sizeof(packet))&&Serial.availableForWrite()>=size&&Serial.write((uint8_t*)packet,size)==size_t(size)){
+    coast.sent(coastPhase);
+    // Subsequent idle display retains the last actual observation, not an invented zero.
+    if(coastPhase==5)pose=coast.pose;
+  }
 }
 void setup(){
   digitalWrite(STBY,LOW);pinMode(STBY,OUTPUT);
