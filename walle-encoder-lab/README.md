@@ -2,6 +2,18 @@
 
 ENCS4380 Dynamics Lab and Micromouse T19 bench instrumentation. The [Dynamics assignment](https://github.com/Khaledbaniodeh/encs4380-dynamics-t19) is the canonical source. The robotics repository carries a locally usable copy under `tools/walle-encoder-lab/`. The Arduino UNO lab uses its original firmware, count convention, and serial protocol.
 
+## M6 Turning & Basic Moves Lab, 30 December 2026
+
+The [M6 page](m6/) is available from the Control Lab entrance. The opening illustration focuses on both wheel drives; the page follows the existing M4/M5 navigation, typography and readings-panel layout.
+
+- **Track-width calibration:** calculate the effective track width from ten independently counted physical rotations and signed encoder changes. The synthetic animation is an example only.
+- **Basic moves:** model a 180 mm forward move, 90° left/right turns and a 180° turnaround, with a top view and an optional 3D illustration. Compare command track width with simulated effective track width.
+- **Acceptance rehearsal:** animate eight right turns, the 2×2 centre-to-centre loop and a dead-end turn. See error history, model paths and the applicable numerical limit. The 182 mm loop pitch follows the project brief and can be adjusted.
+- **Physical experiments:** manual measurement plan, draft evaluation, confirmation of a real attempt, recorded evidence references and browser-local history. Synthetic results never populate this log.
+- **Reports and export:** latest attempt for each criterion, complete evidence register, printable report, CSV and JSON backup/import. The three criteria reflect the latest saved attempt per test, not the best historical attempt.
+
+**Status:** M6 software is prepared for team review and physical commissioning. It includes read-only v1 and Motion v4 ESP32 sketches; live encoder/ToF telemetry; manual and powered ten-turn measurement; correction for measured angular deviation and ruler-width comparison; a reviewed calibration profile; interactive 2D/3D models; explicitly armed basic moves; measured-reference wall alignment; guided hardware sequences; live graphs, trace JSON reopening and comparison; a manually confirmed physical log; and PDF/CSV/JSON/Markdown reports. The contributor supplied Arduino Verify screenshots for v1, motion v2/v3/v4 and the separate HAL sketch. The M6 browser and host-controller tests pass in preparation; actual robot calibration, commissioning, tuning and independent measurements are pending. No direct rear-wall sensor is installed; review the pre-turn reference method and independently measure re-centering. M4/M5 lab logic, wiring and firmware are unchanged. See [technical guide](m6/README.md), [hardware handoff](m6/HANDOFF.md) and [release review](m6/REVIEW.md).
+
 ## M5 3D view and fixes, 27 December 2026
 
 The [M5 page](m5/) draws WALL.E in 3D inside its corridor, moved by the readings of the run. The sketches, the wiring and the serial protocols are unchanged, so nothing needs to be flashed again.
@@ -80,7 +92,7 @@ The entrance and the M5 page were redesigned in the dark Dynamics Lab theme. M4,
 **Entrance** ([index.html](index.html))
 
 - (Replaced by the 3D robot on 27 December.) The maze played a recorded simulation of an Explore, Return and Race run on the team's 8x8 maze. The page only played moves back; it contains no solver.
-- Each milestone has a moving drawing you can use. M4: drag the wheel and watch A, B and the ticks. M5: compare an unsteered and a steered run, or press Push. M6: eight right turns, with a dial that shows the 5 degree limit. M7: a 4x4 maze. M6 and M7 are drawings only; their labs are not built yet.
+- Each milestone has a moving drawing you can use. M4: drag the wheel and watch A, B and the ticks. M5: compare an unsteered and a steered run, or press Push. M6: eight right turns, with a dial that shows the 5 degree limit. M7: a 4x4 maze. M6 opens its dedicated Turning & Basic Moves Lab; M7 remains a drawing only.
 - The **Open WALL.E encoder lab** button on the Dynamics Lab homepage opens this page with the same encoder entrance as the Arduino motor lab. Escape cancels it.
 - Pause drawings stops all motion. Devices set to reduced motion start paused.
 

@@ -1,7 +1,7 @@
 // Moving drawings on the milestone page. They explain each task; nothing here talks to the robot or decides its moves.
 import {practice4} from './maze-runs.mjs?v=9';
-import {entrance} from './robot/open.mjs?v=1';
-import {Robot} from './robot/view.mjs?v=6';
+import {entrance} from './robot/open.mjs?v=2';
+import {Robot} from './robot/view.mjs?v=7';
 const TAU=Math.PI*2,DX=[0,1,0,-1],DY=[1,0,-1,0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),f=v=>v.toFixed(1);
 const edge=(x,y,d)=>d===0?'h'+x+','+(y+1):d===2?'h'+x+','+y:d===1?'v'+(x+1)+','+y:'v'+x+','+y;
 const PACE=[{F:.36,T:.21},{F:.25,T:.17},{F:.16,T:.13}];

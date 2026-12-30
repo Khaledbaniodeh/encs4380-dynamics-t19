@@ -45,6 +45,8 @@ M4 remains at [Motor & Encoder Lab](walle-encoder-lab/m4.html). M5 has a separat
 
 **Update, 27 December 2026, M5:** the M5 page draws WALL.E in 3D from the readings of the run, compares two saved runs and shows a close-up of the stop. A fault that could lose saved runs is fixed. The firmware is unchanged. See [the M5 update](walle-encoder-lab/README.md#m5-3d-view-and-fixes-27-december-2026).
 
+**Update, 30 December 2026, M6:** the [Turning & Basic Moves Lab](walle-encoder-lab/m6/) adds ten-turn track-width calibration with independent angle and ruler measurements, interactive 2D/3D move and wall-alignment rehearsals, Web Serial connection, separate read-only v1 and Motion v4 sketches, supervised basic moves, powered calibration, measured-reference wall alignment, guided acceptance sequences, telemetry graphs and saved diagnostic comparison. Manually confirmed physical attempts are kept separate from simulation and diagnostics, with CSV/JSON, printable and Markdown reports. Waad Melhem developed the website and M6 software with ChatGPT assistance. Contributor Arduino Verify screens show successful compilation of both dedicated sketches and the separate micromouse-robotics HAL sketch; the latter is not part of this repository. The actual robot tests, calibration/profile selection, tuning, direct rear-wall reference limitation and independent evidence remain to be resolved/reviewed. No physical acceptance is claimed. See the [M6 technical guide](walle-encoder-lab/m6/README.md), [hardware handoff](walle-encoder-lab/m6/HANDOFF.md) and [release review](walle-encoder-lab/m6/REVIEW.md).
+
 ![WALL.E Control Lab entrance](walle-encoder-lab/docs/control-lab-3d.png)
 
 [Open My System](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/my-system.html).

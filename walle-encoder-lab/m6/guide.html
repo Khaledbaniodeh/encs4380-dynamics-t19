@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>M6 Guide | WALL.E Control Lab</title>
+    <link rel="icon" href="../robot/icon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap">
+    <link rel="stylesheet" href="../m5/style.css?v=20">
+    <link rel="stylesheet" href="style.css?v=16">
+</head>
+<body class="m6-lab">
+<header class="site">
+    <a class="brand" href="../../index.html">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 30h7V7M11 30c3-16 9-22 21-22"/></svg>
+        <span>Dynamics Lab<small>ENCS4380 · TEAM T19</small></span>
+    </a>
+    <a href="../">Control Lab</a>
+    <a href="../m4.html">M4 Lab</a>
+    <a href="../m5/">M5 Lab</a>
+    <a href="./">M6</a>
+    <a href="guide.html" aria-current="page">Guide</a>
+</header>
+<main class="m6-guide-main">
+    <div class="title-row m6-guide-title">
+        <h1>M6 Lab Guide</h1>
+        <a class="primary link-button" href="./">Open M6 Lab</a>
+    </div>
+    <nav class="guide-section-links" aria-label="Guide sections">
+        <a href="#workflow">Lab workflow</a>
+        <a href="#geometry">Turning geometry</a>
+        <a href="#physical-checks">Physical criteria</a>
+        <a href="#evidence">Evidence and submission</a>
+        <a href="#handoff">Hardware handoff</a>
+    </nav>
+    <div class="workspace">
+        <section class="panel" id="workflow">
+            <h2>Lab workflow</h2>
+            <p class="notice">M6 separates simulation, read-only ESP32 telemetry, explicitly armed Motion v4 commissioning, and manually confirmed physical evidence. Hardware behavior is not yet verified; use the technical README and the independent motor-power cutoff.</p>
+            <ol>
+                <li><strong>Overview &amp; Setup.</strong> Review encoder signs, wall sensors and the initial track width. Select a completed physical calibration before applying a measured command track.</li>
+                <li><strong>Track Width Calibration.</strong> Rehearse ten spins with synthetic data in Top or 3D view, capture manually counted rotations with motor power isolated, or calculate effective width from independently measured counts and actual angle; compare against the measured ruler width.</li>
+                <li><strong>Basic Moves.</strong> Compare the model's forward movement, left and right turns, and turnaround in Top or 3D view.</li>
+                <li><strong>Live Basic Moves.</strong> Preview a selected command offline, or inspect matched live encoder samples during a separately armed commissioning move. The estimated pose is not independent measurement. Use the Move &amp; Monitor workspace for the command and robot view, Guided Tests for the current step and independent measurements, and Telemetry &amp; Graphs to inspect timestamps, wheel travel/velocity, heading, PWM, ToF ranges and raw battery ADC. Recent live data and the last movement trace can be exported separately. Save motion trace JSON, reopen files A/B and compare settings and board-reported results. Imported files and offline examples are never live evidence.</li>
+                <li><strong>Wall Alignment.</strong> Explore the ideal front-wall fit with sliders, playback and stage controls. The separate configuration link selects the live routine without arming it. Measure real references on the robot; do not copy illustrative settings.</li>
+                <li><strong>Acceptance Rehearsal.</strong> Animate the three model test sequences and inspect heading error or loop return distance. Prepare the matching hardware guide or independent observation form directly from the rehearsal; no simulated measurements are copied.</li>
+                <li><strong>Physical Experiments.</strong> Enter independent observations from real attempts with evidence references.</li>
+                <li><strong>Reports &amp; Export.</strong> Review the five-task checklist, latest acceptance results and physical attempt history. Print the report, export a Markdown snapshot for Git, and retain raw CSV and a JSON backup.</li>
+            </ol>
+        </section>
+        <section class="panel" id="geometry">
+            <h2>Turning geometry</h2>
+            <p>Initial track width: <strong>82 mm</strong>. M4 scale: left 19.6422 ticks/mm; right 19.5134 ticks/mm. Forward raw counts are positive on the left and negative on the right.</p>
+            <p>For a 90° in-place turn, each wheel travels π × track width / 4, in opposite logical directions.</p>
+            <div class="m6-cal-equation"><span>Effective track width from measured angle</span><div class="guide-formula">b = |sR − sL| / |θ|</div><small>For exact ten turns θ = 20π. For independently measured deviation ε, θ = (3600° + ε) × π / 180. Compare with the ruler width.</small></div>
+            <p>For motion, heading change Δθ = (sR − sL) / b in radians. The model rounds the requested wheel travel to encoder counts, then uses the simulated effective width to advance the pose.</p>
+            <p>Basic Moves uses the earlier 180 mm M4 test distance; the loop rehearsal uses the project brief's configurable 182 mm cell pitch.</p>
+        </section>
+        <section class="panel" id="physical-checks">
+            <h2>Physical criteria</h2>
+            <div class="tablewrap">
+                <table>
+                    <thead><tr><th>Experiment</th><th>What to measure on the real robot</th></tr></thead>
+                    <tbody>
+                        <tr><td>Ten-spin calibration</td><td>Independently measured ten-turn experiment, signed encoder changes, valid scales, ruler width and angle deviation.</td></tr>
+                        <tr><td>Wall alignment</td><td>Heading before and after alignment; observe re-centring.</td></tr>
+                        <tr><td>Eight right turns</td><td>Return to the starting heading within ±5°.</td></tr>
+                        <tr><td>2×2 loop</td><td>Return to the marked start point within 20 mm.</td></tr>
+                        <tr><td>Dead-end turnaround</td><td>Complete 180° without wall contact; observe re-centring.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="notice">A model result within the numerical limit is not acceptance evidence. The simulation does not predict slip, motor dynamics, sensor noise or physical wall contact.</p>
+        </section>
+        <section class="panel" id="evidence">
+            <h2>Evidence and submission</h2>
+            <ul>
+                <li>Use the matching verified firmware, the robot's documented motor-power cutoff and independent measurements.</li>
+                <li>Record the actual attempt, including incomplete or failed attempts, and its video or data-file reference.</li>
+                <li>Save CSV and JSON backups; records are browser-local and files are not automatically uploaded. Export the Markdown report or print a PDF. Keep the referenced physical video and measurement files separately.</li>
+                <li>Submit the real track-width calibration and turn-test video separately. The milestone also requires the HAL moves and wall-sensing implementation.</li>
+            </ul>
+            <p><a href="README.md">Technical README and automated test commands</a></p>
+            <div class="actions guide-actions"><a class="primary link-button" href="./">Back to M6 Lab</a></div>
+        </section>
+        <section class="panel" id="handoff">
+            <h2>Hardware handoff</h2>
+            <p>For the team member with the real WALL.E robot. Compile and review the matching firmware first; commissioning and acceptance remain separate.</p>
+            <ol>
+                <li>Preserve the working M5 firmware and configuration. Review wiring, motor polarity, encoder pin map, sensor placement, and an independent motor-power cutoff. Use read-only v1 for initial telemetry with motor power physically isolated.</li>
+                <li>Check the USB handshake, signed encoder changes and ToF response. Review Motion v4 and safety limits before any powered test; commission individual moves and stopping in a clear test area.</li>
+                <li>Measure ten-turn angular travel and signed encoder changes independently of the nominal target; measure geometric track width with a ruler. Record the attempt, select its reviewed calibration profile, and confirm the measured command track and maze pitch.</li>
+                <li>Verify individual forward, right, left and turnaround commands. Measure real wall references and observe wall alignment before and after. Run the guided acceptance sequences only after commissioning, with each movement separately confirmed.</li>
+                <li>Record each physical result, including incomplete and failed attempts. Measure heading, return offsets and contact independently. Keep real evidence files with their references and export the report, CSV and JSON backup. Review the rear-wall reference limitation; no rear range is available.</li>
+            </ol>
+            <p class="notice">Never use software STOP as the only cutoff. A completed encoder-target move is not a physically verified pass.</p>
+            <div class="actions guide-actions"><a class="link-button" href="HANDOFF.md">Full hardware and evidence checklist</a><a class="link-button" href="REVIEW.md">Release review</a><a class="link-button" href="firmware/walle_m6/README.md">Read-only firmware</a><a class="link-button" href="firmware/walle_m6_motion/README.md">Motion v4 firmware</a></div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

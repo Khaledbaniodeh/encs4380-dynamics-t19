@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {TelemetryHistory,diagnosticStats,diagnosticCSV,exampleRows,validSample} from '../telemetry-state.mjs?v=2';
+import {CHARTS,chartSegments,chartDomain} from '../telemetry-chart.mjs?v=2';
+import {motionPlan} from '../motion-transport.mjs?v=3';
+const frame=(ms,left=0,right=0,patch={})=>({ms,left,right,encoderOK:true,ranges:[100,110,120],adc:2048,id:0,active:false,armed:false,phase:0,pwmL:0,pwmR:0,...patch});
+const active=id=>({id,active:true,phase:1,pwmL:45,pwmR:-45});
+const state=(action='idle',runId=0,plan=null)=>({action,runId,plan});
+const event=(frame,status=state(),mode='motion',link='verified')=>({link,mode,frame,status});
+const near=(a,b,e=.1)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+test('verified recent readings are timestamped and signed; duplicates do not refresh freshness',()=>{
+    const h=new TelemetryHistory();
+    h.onEvent(event(frame(100,99,-99)),100);
+    h.onEvent(event(frame(200,99+196,-99-195)),200);
+    const r=h.last;
+    near(r.wheelL,10);near(r.wheelR,10);near(r.speedL,100,1);near(r.speedR,100,1);
+    assert.equal(r.heading,null);assert.equal(r.source,'verified-recent');
+    h.onEvent(event(frame(200,999,999)),999);assert.equal(h.recent.length,2);
+    assert.equal(h.isFresh(1201),false);
+    assert.equal(diagnosticStats(h.recent).hz,10);
+});
+test('read-only samples have no PWM, active state or heading and preserve null ToF',()=>{
+    const h=new TelemetryHistory(),f=frame(100,1,-1,{ranges:[-1,200,220]});
+    assert.equal(validSample(f,'readonly'),true);
+    h.onEvent(event(f,null,'readonly'),100);
+    assert.deepEqual(h.last.ranges,[null,200,220]);assert.equal(h.last.pwmL,null);assert.equal(h.last.active,null);
+    assert.equal(h.last.heading,null);assert.equal(h.last.adc,2048);
+    assert.match(diagnosticCSV(h.recent,{source:'verified-recent'}),/"readonly"/);
+});
+test('run starts once at the pre-command frame and matches its terminal independently of chart samples',()=>{
+    const h=new TelemetryHistory(),plan=motionPlan('R',82,45),base=frame(100,100,100,{armed:true});
+    h.onEvent(event(base,state('starting',1,plan)),100);
+    h.onEvent(event(base,state('starting',1,plan)),101);
+    assert.equal(h.run.rows.length,1);assert.equal(h.run.rows[0].baseline,true);
+    h.onEvent(event(frame(200,1365,1357,active(1)),state('running',1,plan)),200);
+    assert.equal(h.run.rows.length,2);near(h.run.rows.at(-1).heading,-90,.1);
+    h.terminal({id:2,reason:'encoder-target',valid:true,left:1265,right:1257});assert.equal(h.run.state,'capturing');
+    h.terminal({id:1,reason:'encoder-target',valid:true,left:1266,right:1258});
+    h.onEvent(event(frame(300),state()),300);
+    assert.equal(h.run.state,'terminal');assert.equal(h.run.rows.length,2);assert.equal(h.run.terminal.left,1266);
+    const csv=diagnosticCSV(h.run.rows,{source:'verified-motion-run',run:h.run});
+    assert.match(csv,/"terminal","verified-motion-run","1"/);assert.match(csv,/"encoder-target","1","1266","1258"/);
+    assert.equal(csv.trim().split('\r\n').length,4);
+    h.onEvent(event(null,null,'motion','disconnected'),400);
+    assert.equal(h.recent.length,0);assert.equal(h.run.state,'terminal');
+    h.onEvent(event(base,state('starting',1,plan)),500);
+    assert.equal(h.run.state,'capturing');assert.equal(h.run.rows.length,1);
+});
+test('time/counter wrap, gaps, faults and discontinuities do not fabricate heading or velocity',()=>{
+    const h=new TelemetryHistory(),plan=motionPlan('F',82,45),base=frame(4294967290,2147483600,-2147483600,{armed:true});
+    h.onEvent(event(base,state('starting',1,plan)),100);
+    h.onEvent(event(frame(94,-2147483500,2147483500,active(1)),state('running',1,plan)),200);
+    near(h.run.rows.at(-1).wheelL,10,.2);
+    h.onEvent(event(frame(1000,0,0,active(1)),state('running',1,plan)),1106);
+    const gap=h.run.rows.at(-1);assert.equal(gap.gap,true);assert.equal(gap.discontinuity,true);assert.equal(gap.speedL,null);assert.equal(gap.heading,null);
+    h.onEvent(event(frame(1100,100,-100,{...active(1),encoderOK:false}),state('stopping',1,plan)),1206);
+    h.onEvent(event(frame(1200,200,-200,{id:1,phase:2}),state('settling',1,plan)),1306);
+    assert.equal(h.run.rows.at(-1).speedL,null);assert.equal(h.run.rows.at(-1).heading,null);
+    assert.equal(diagnosticStats(h.run.rows).invalid,1);
+});
+test('run with unknown baseline never claims initial heading; interruption cannot restart same run',()=>{
+    const h=new TelemetryHistory(),p=motionPlan('R',82,45);
+    h.onEvent(event(null,state('starting',1,p)),0);
+    h.onEvent(event(frame(100,90,90,active(1)),state('running',1,p)),100);
+    assert.equal(h.run.rows[0].heading,null);
+    h.onEvent(event(frame(200,100,100,active(2)),state('running',1,p)),200);
+    assert.equal(h.run.state,'interrupted');const r=h.run;
+    h.onEvent(event(frame(300),state('starting',1,p)),300);
+    assert.equal(h.run,r);assert.equal(h.run.state,'interrupted');
+    h.onEvent(event(null,null,'motion','disconnected'),400);assert.equal(h.isFresh(400),false);
+});
+test('recent buffer stays bounded; backwards board sample clears current window',()=>{
+    const h=new TelemetryHistory();
+    for(let i=0;i<800;i++)h.onEvent(event(frame(i*100,i,-i)),i*100);
+    assert.equal(h.recent.length,600);assert.equal(h.recentRows(15).length,151);
+    h.onEvent(event(frame(100)),80000);assert.equal(h.recent.length,0);assert.equal(h.isFresh(80000),false);
+});
+test('example is clearly synthetic; no diagnostic CSV can use it, and chart gaps are preserved',()=>{
+    const ex=exampleRows();assert.equal(ex.length,41);near(ex.at(-1).heading,-90,.1);
+    assert.ok(ex.every(r=>r.source==='synthetic'));
+    assert.throws(()=>diagnosticCSV(ex,{source:'verified-recent'}));
+    assert.throws(()=>diagnosticCSV(ex,{source:'synthetic'}));
+    const segs=chartSegments(ex,'ranges.2',false);assert.equal(segs.length,2);
+    assert.ok(segs[0].at(-1).t<segs[1][0].t);
+    assert.deepEqual(chartDomain(ex,CHARTS.steering[1]),[-60,60]);
+    const missing=[{elapsed:0,heading:null,segment:0},{elapsed:100,heading:0,segment:1},{elapsed:200,heading:2,segment:2,gap:true}];
+    assert.equal(chartSegments(missing,'heading',true).length,2);
+});

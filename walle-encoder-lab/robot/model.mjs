@@ -241,8 +241,11 @@ export async function build(T,parts,U,{sharp=8}={}){
 
  // Take the robot apart. open: 0 whole, 1 all units apart. dive: 0 to 1, the chosen unit comes apart as well and the others leave the picture.
  const LATE={brain:0,pack:.05,deck:.1,eyeF:.16,eyeL:.2,eyeR:.2,gyro:.2,reg:.24,driver:.24,driveL:.26,driveR:.26,base:.1},move=(open=0,dive=0,part='',far=1)=>{
-  UNITS.forEach((n,i)=>{const [x,h,f,fx,fh,ff]=APART[n],e=ease((open*1.3-LATE[n])/1.04),d=n===part?0:dive*dive*(3-2*dive)*far,v=U.move.value[i].set(x*e+fx*d,h*e+fh*d,-(f*e+ff*d));unit[n].position.copy(v);});
-  for(const [name,u] of [['left','driveL'],['right','driveR']]){const p=sides[name].pieces,e=ease((open*1.3-LATE[u]-.1)/1.04),d=u===part?ease(dive*1.15):0;p.wheel.position.x=-15*e-46*d;p.box.position.x=-32*d;p.can.position.x=-17*d;p.cap.position.x=7*d;p.rotor.position.x=1.5*d;p.board.position.x=15*d;p.magnet.position.x=26*d;p.mount.position.y=-170*d*d*far;sides[name].rotor.visible=U.x.value>.01||d>.01;if(u===part)unit[u].position.y+=26*d;}
+  // M6 keeps the two complete drives, then brings their wheels back onto the original axles.
+  // All original single-part and whole-robot paths keep their existing motion.
+  const pair=part==='drivePair',isDrive=n=>n==='driveL'||n==='driveR',join=pair?ease(dive):0;
+  UNITS.forEach((n,i)=>{const [x,h,f,fx,fh,ff]=APART[n],e=ease((open*1.3-LATE[n])/1.04),keep=n===part||(pair&&isDrive(n)),d=keep?0:dive*dive*(3-2*dive)*far,k=pair&&isDrive(n)?1-join:1,v=U.move.value[i].set(x*e*k+fx*d,h*e+fh*d,-(f*e+ff*d));unit[n].position.copy(v);});
+  for(const [name,u] of [['left','driveL'],['right','driveR']]){const p=sides[name].pieces,e=ease((open*1.3-LATE[u]-.1)/1.04),d=u===part?ease(dive*1.15):0;p.wheel.position.x=-15*e*(1-join)-46*d;p.box.position.x=-32*d;p.can.position.x=-17*d;p.cap.position.x=7*d;p.rotor.position.x=1.5*d;p.board.position.x=15*d;p.magnet.position.x=26*d;p.mount.position.y=-170*d*d*far;sides[name].rotor.visible=U.x.value>.01||d>.01;if(u===part)unit[u].position.y+=26*d;}
   for(const n of ['eyeF','eyeL','eyeR']){const p=eyes[n],d=n===part?ease(dive*1.15):0;p.stand.position.set(0,0,16*d);p.board.position.z=-3*d;p.screws.position.z=-9*d;if(n===part)unit[n].position.y+=10*d;}
   U.packed.value=1-Math.min(1,open*2.2);U.thin.value=ease(dive*2.4);cables.visible=dive<.45;cables.castShadow=open<.01;
  };
