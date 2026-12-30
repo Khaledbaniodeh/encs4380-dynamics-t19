@@ -1,0 +1,30 @@
+name: WALL.E M6 lab
+on:
+  push:
+    paths: ['walle-encoder-lab/m6/**', 'walle-encoder-lab/index.html', '.github/workflows/walle-m6.yml']
+  pull_request:
+    paths: ['walle-encoder-lab/m6/**', 'walle-encoder-lab/index.html', '.github/workflows/walle-m6.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test walle-encoder-lab/m6/tests/*.test.mjs
+      - run: |
+          g++ -std=c++17 -Wall -Wextra -Werror walle-encoder-lab/m6/tests/motion.test.cpp -o /tmp/m6-motion
+          /tmp/m6-motion
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          esp_index=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$esp_index"
+          arduino-cli core install esp32:esp32@3.3.7 --additional-urls "$esp_index"
+          arduino-cli lib install "VL53L1X@1.3.1"
+          arduino-cli compile --fqbn esp32:esp32:esp32doit-devkit-v1 walle-encoder-lab/m6/firmware/walle_m6
+          arduino-cli compile --fqbn esp32:esp32:esp32doit-devkit-v1 walle-encoder-lab/m6/firmware/walle_m6_motion

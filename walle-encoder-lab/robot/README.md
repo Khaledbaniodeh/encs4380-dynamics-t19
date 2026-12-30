@@ -38,7 +38,7 @@ The wheels turn exactly as far as the floor moves. Above 115 mm/s the tread and 
 
 ## Opening a lab
 
-The **Open** links in `index.html` carry `data-part="m4"` or `data-part="m5"`. M4 goes to the left motor and its encoder, M5 to the front distance sensor. `PARTS` in `open.mjs` holds the camera place, the caption and the point the page grows out of. It lasts 3.25 s. A click or Enter skips it, Esc cancels it. With reduced motion or paused drawings it is a short fade. Ctrl, Shift and middle clicks stay normal links, and so does everything when the 3D view is not there.
+The **Open** links in `index.html` carry `data-part="m4"`, `data-part="m5"` or `data-part="m6"`. M4 goes to the left motor and its encoder, M5 to the front distance sensor, and M6 to the two wheel drives and the track between them. `PARTS` in `open.mjs` holds the camera place, the caption and the point the page grows out of. It lasts 3.25 s. A click or Enter skips it, Esc cancels it. With reduced motion or paused drawings it is a short fade. Ctrl, Shift and middle clicks stay normal links, and so does everything when the 3D view is not there.
 
 ## Slow devices
 
@@ -55,5 +55,9 @@ Without a graphics card the page keeps the still picture. The robot is prepared 
 ## On the M5 page
 
 `m5/robot3d.mjs` uses the same model, light and quality steps, but there the robot is moved only by readings: telemetry, the simulation or a saved run. The parts it swaps are marked with `*` in `view.mjs`. Without a graphics card M5 uses its Top view instead of a still picture.
+
+## On the M6 page
+
+`m6/robot3d.mjs` reuses the shared illustrated robot for offline basic moves, driven by model wheel travel and pose. Top view remains available if the 3D library or WebGL is unavailable. No robot commands or real telemetry are involved.
 
 three.js 0.170.0 comes from jsDelivr. Checks: `node --test m5/tests/robot.test.mjs`.

@@ -1,6 +1,6 @@
 // The 3D WALL.E on the milestone page: parked with its wheels turning when the page opens, then driving in the mode the reader picks, as a solid body or in x-ray. Nothing here talks to the robot.
 import {state,sense,lap,track,spread,pace,MODES,SENSORS,AXLE,PITCH,WHEEL} from './drive.mjs?v=3';
-import {build,unpack,HUE,LEVEL} from './model.mjs?v=4';
+import {build,unpack,HUE,LEVEL} from './model.mjs?v=5';
 import {rest} from './print.mjs?v=1';
 const THREE='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js',rad=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,REACH=260;
 // What each mode does to the light in the scene, how close the camera sits, and the line under the drawing
@@ -192,7 +192,14 @@ export class Robot{
   for(const q of m.shells){q.transparent=x>.002;q.depthWrite=x<.35;}
   m.ringMat.opacity=.9*x;const fast=clamp((Math.abs(s.vl)-115)/120,0,1),blur=fast*fast*(3-2*fast);m.hubInk.uniforms.uFade.value=1-.6*blur;m.blur.opacity=blur*mix(.95,.2,x);U.on.value=this.on*this.on*(3-2*this.on);U.glow.value=this.light3.glow;for(const o of m.xray)o.visible=x>.01;
   this.world.rotation.y=a;this.world.position.set(0,0,0);{const sn=Math.sin(a),cs=Math.cos(a);this.world.position.set(-(s.x*cs-s.y*sn),0,(s.x*sn+s.y*cs)+AXLE);}
-  for(const side of ['left','right']){const g=m.sides[side],roll=-((side==='left'?s.left:s.right)+this.ran)/(WHEEL/2)*g.sign,inner=-this.spin[side]/(WHEEL/2)*g.sign;g.wheel.rotation.x=roll;g.motor.rotation.x=-inner*3.5;for(const [o,k] of g.gears)o.rotation.x=inner*k;const w=.94+.06*blur;g.tread.scale.set(1,w,w);g.tread.visible=blur>.01;g.haze.visible=blur>.01;g.blocks.visible=blur<.99;}
+  const pairShot=this.shot?.unit==='drivePair'&&this.shot.turnTime>0?this.shot:null;
+  for(const side of ['left','right']){
+   const g=m.sides[side];let roll=-((side==='left'?s.left:s.right)+this.ran)/(WHEEL/2)*g.sign,inner=-this.spin[side]/(WHEEL/2)*g.sign;
+   // The two drive groups are mirrored. Equal local rotation therefore gives opposite logical wheel travel.
+   // Capture the existing phase once to avoid a jump when the visual demonstration starts.
+   if(pairShot){const start=pairShot.driveStart??={};const phase=start[side]??={roll,inner,time:pairShot.turnTime};const delta=(pairShot.turnTime-phase.time)*2.15;roll=phase.roll-delta;inner=phase.inner-delta;}
+   g.wheel.rotation.x=roll;g.motor.rotation.x=-inner*3.5;for(const [o,k] of g.gears)o.rotation.x=inner*k;const w=.94+.06*blur;g.tread.scale.set(1,w,w);g.tread.visible=blur>.01;g.haze.visible=blur>.01;g.blocks.visible=blur<.99;
+  }
   m.ring.rotation.y=a;m.ring.visible=x>.01;for(const side of ['left','right'])m.sides[side].rotor.rotation.x=m.sides[side].motor.rotation.x;
   for(const [name,b] of Object.entries(this.beam)){const d=b.len;b.own.uLen.value=d;b.spot.position.z=-d+.6;b.spot.scale.setScalar(12+d*.26);b.spot.visible=d<230&&this.on>.01;b.c.visible=this.on>.01;}
   // Camera, and walls that would hide the robot turn almost clear

@@ -6,6 +6,8 @@ const TOTAL=3.25,clamp=v=>Math.max(0,Math.min(1,v)),mix=(a,b,k)=>a+(b-a)*k,ease=
 const PARTS={
  m4:{unit:'driveL',wide:166,least:188,cam:{yaw:24,pitch:15,at:[-58,45,19.5]},from:[-12.6,43,19.5],name:'N20 motor and encoder',more:'Magnet, encoder board, rotor, gearbox and wheel'},
  m5:{unit:'eyeF',wide:53,least:88,cam:{yaw:27,pitch:11,at:[0,38,-83]},from:[0,38.8,-82.2],name:'VL53L1X distance sensor',more:'One window sends the light, the other catches it'},
+ // M6 shows both assembled drive units. The original CAD is illustrative, not a measured track width.
+ m6:{unit:'drivePair',wide:136,least:170,cam:{yaw:8,pitch:48,at:[0,17,19.5]},from:[0,17,19.5],name:'Differential drive &amp; turning',more:'Equal and opposite wheel travel turns WALL.E in place'},
 };
 const between=(a,b,k)=>({yaw:mix(a.yaw,b.yaw,k),pitch:mix(a.pitch,b.pitch,k),dist:Math.exp(mix(Math.log(a.dist),Math.log(b.dist),k)),at:a.at.map((v,i)=>mix(v,b.at[i],k))});
 export function entrance(robot,doc=document){
@@ -25,8 +27,10 @@ export function entrance(robot,doc=document){
   // Everything heavy happens before the first move: the bigger picture and the hidden lab page. The clock starts when both are there, or after 0.2 s.
   let start=0;const spot=robot.v.clone(),begin=()=>{start=start||performance.now();};setTimeout(begin,200);
   if(robot.grade&&!navigator.connection?.saveData)page(href).then(t=>{if(!t||!run||run.box!==box)return;const f=doc.createElement('iframe');f.setAttribute('sandbox','allow-same-origin');f.tabIndex=-1;f.onload=()=>requestAnimationFrame(()=>requestAnimationFrame(begin));f.srcdoc=t;sheet.append(f);});else begin();
-  robot.shot={W,H,rect,floor:1,...from,step(){
+  robot.shot={W,H,rect,floor:1,...from,unit:part.unit,step(){
    const t=start?(performance.now()-start)/1000:0,lift=ease(t/.75),dive=clamp((t-1.35)/.8),o=robot.shot,cam=between(between(from,whole,lift),close,ease(dive));cam.yaw+=soft(t/3)*8;
+   // Counter-rotate the wheels in the pair close-up. This is visual only.
+   if(part.unit==='drivePair')o.turnTime=Math.max(0,t-1.8);
    Object.assign(o,cam,{rect:rect.map((v,i)=>mix(v,full[i],lift)),floor:1-soft((t-1.3)/.35)});robot.m.move(clamp((t-.3)/1.15),dive,part.unit,Math.max(1,1.2/look));
    bg.style.opacity=soft(t/.4);const say=soft((t-1.8)/.25)*(1-soft((t-2.8)/.2));text.style.opacity=say;
    const grow=ease((t-2.7)/.5);if(grow>0){robot.aim();spot.set(...part.from).project(robot.camera);const x=(spot.x+1)/2*W,y=(1-spot.y)/2*H,k=mix(.012,1,grow),X=mix(x-k*W/2,0,grow),Y=mix(y-k*H/2,0,grow);

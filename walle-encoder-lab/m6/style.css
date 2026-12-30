@@ -1,0 +1,641 @@
+/* M6 uses the shared M5 lab stylesheet. Only M6-specific additions live here. */
+.m6-nav {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.m6-nav .nav-group {
+    grid-template-columns: minmax(0, 1fr);
+}
+.m6-nav .nav-group > span {
+    grid-column: 1;
+}
+.m6-nav .nav-group button {
+    min-height: 42px;
+}
+.m6-lab .goal {
+    max-width: 640px;
+}
+.m6-task-wrap {
+    margin-block: 5px 12px;
+}
+.m6-tasks {
+    margin-top: 5px;
+}
+.m6-tasks th,
+.m6-tasks td {
+    white-space: normal;
+    vertical-align: middle;
+}
+.m6-tasks td:first-child {
+    min-width: 160px;
+}
+.m6-tasks td:nth-child(3) {
+    min-width: 122px;
+}
+.m6-tasks .m6-row-actions {
+    display: flex;
+    gap: 5px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    min-width: 130px;
+}
+.m6-tasks .m6-row-actions button {
+    padding: 5px 9px;
+    font-size: 13px;
+}
+.m6-tasks .m6-record {
+    font-weight: 600;
+}
+.m6-tasks small {
+    display: block;
+    margin-top: 3px;
+}
+.m6-setup-notes ul {
+    margin: 7px 0 0;
+    padding-left: 20px;
+    color: var(--muted);
+}
+.m6-setup-notes li {
+    padding: 3px 0;
+}
+.m6-readings h3 small {
+    font-weight: 400;
+    font-size: 11px;
+}
+.m6-readings .pairs {
+    column-gap: 12px;
+}
+.m6-readings .pairs b {
+    overflow-wrap: anywhere;
+}
+.m6-small {
+    font-size: 12px;
+    line-height: 1.35;
+}
+.m6-readings .acceptance-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+.m6-readings .acceptance-item small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+}
+.m6-readings .acceptance-item .state-chip {
+    white-space: normal;
+    text-align: right;
+    flex: 0 1 auto;
+}
+.m6-lab .state-chip.pass {
+    color: var(--green);
+    background: #17322c;
+}
+.m6-lab .state-chip.fail {
+    color: var(--red);
+    background: #351c29;
+}
+.m6-lab .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+}
+.m6-lab .workspace > [role="tabpanel"][hidden] {
+    display: none !important;
+}
+#calibration {
+    scroll-margin-top: 90px;
+}
+#basic-moves canvas,
+#rehearsal-chart {
+    max-width: 100%;
+}
+#m6-report td {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 1300px) {
+    .m6-nav .nav-group {
+        flex: 1 0 auto;
+    }
+    .m6-nav button {
+        white-space: nowrap;
+    }
+}
+@media (max-width: 800px) {
+    .m6-lab .goal {
+        gap: 10px;
+    }
+    .m6-lab .pips i {
+        width: 19px;
+    }
+    .m6-tasks {
+        min-width: 630px;
+    }
+    .m6-lab .fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .m6-lab .travel {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .m6-lab .travel b {
+        font-size: 24px;
+        overflow-wrap: anywhere;
+    }
+}
+@media (max-width: 420px) {
+    .m6-readings .pairs { grid-template-columns: 1fr; }
+}
+@media print {
+    body.m6-printing {
+        background: white !important;
+        color: black !important;
+    }
+    body.m6-printing > :not(main),
+    body.m6-printing .layout > :not(.workspace),
+    body.m6-printing .workspace > :not(#m6-report),
+    body.m6-printing #report-actions {
+        display: none !important;
+    }
+    body.m6-printing main,
+    body.m6-printing .layout,
+    body.m6-printing .workspace,
+    body.m6-printing #m6-report {
+        display: block !important;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 8px !important;
+        background: white !important;
+        border: 0 !important;
+        color: black !important;
+    }
+    body.m6-printing #m6-report * {
+        color: black !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    body.m6-printing #m6-report .tablewrap {
+        overflow: visible !important;
+    }
+    body.m6-printing #m6-report table {
+        width: 100%;
+        min-width: 0;
+        font-size: 11px;
+    }
+    body.m6-printing #m6-report th,
+    body.m6-printing #m6-report td {
+        white-space: normal;
+        border-bottom: 1px solid #bbb;
+    }
+    body.m6-printing #m6-report tr {
+        break-inside: avoid;
+    }
+}
+
+/* M6: shared WALL.E 3D artwork and the original 2D path, using the M5 visual language. */
+.m6-motion {
+    display: grid;
+    grid-template-columns: minmax(0, 2.15fr) minmax(230px, 1fr);
+    gap: 14px;
+    margin-top: 12px;
+    align-items: start;
+}
+.m6-motion-main, .m6-heading-panel { min-width: 0; }
+.m6-motion-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+.m6-motion-bar button, .m6-three .seg button { padding: 6px 12px; }
+#move-3d .three { display: block; }
+#move-3d .art-bar { margin-bottom: 8px; }
+#move-3d .stage {
+    height: clamp(330px, 31vw, 500px);
+    border: 1px solid var(--line);
+}
+#move-3d .tag.low:nth-child(3) b { color: var(--ice); }
+#move-3d .tag.low:nth-child(4) b { color: var(--amber); }
+#move-3d .tag b { font-size: 14px; }
+.m6-heading-panel {
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+}
+.m6-heading-panel .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.m6-heading-panel .metric b { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+    .m6-motion { grid-template-columns: minmax(0, 1fr); }
+    #move-3d .stage { height: clamp(280px, 85vw, 420px); }
+    #move-3d .tag b { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #move-3d .three canvas, #move-3d .leads, #move-3d .tags { transition: none; }
+}
+
+/* Task 1: turning geometry and calibration, in the shared M5 lab style. */
+.m6-calibration-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+    align-items: stretch;
+}
+.m6-cal-visual, .m6-cal-guide {
+    min-width: 0;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+}
+.m6-cal-visual .bar { justify-content: space-between; }
+#cal-diagram { display: block; width: 100%; height: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 5px; }
+.m6-cal-legend { display: flex; flex-wrap: wrap; gap: 7px 18px; margin: 9px 0; color: var(--muted); font-size: 12px; }
+.m6-cal-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.m6-cal-legend i { display: inline-block; width: 11px; height: 4px; border-radius: 2px; }
+.cal-left { background: var(--ice); }.cal-right { background: var(--amber); }.cal-centre { background: var(--green); }
+.cal-L { color: var(--ice) !important; }.cal-R { color: var(--amber) !important; }
+.m6-cal-progress { border-top: 1px solid var(--line); padding-top: 8px; }
+.m6-cal-progress .bar { font-size: 13px; margin-bottom: 7px; }
+.m6-cal-progress progress { height: 6px; margin: 0 0 8px; }
+.m6-cal-progress .pairs b { font-variant-numeric: tabular-nums; }
+.m6-cal-guide h3 { margin-bottom: 10px; }
+.m6-cal-equation { background: var(--raise); padding: 15px 12px; border-radius: 5px; text-align: center; }
+.m6-cal-equation > span, .m6-cal-equation small { display: block; color: var(--muted); }
+.m6-cal-equation strong { display: block; margin: 10px 0; color: var(--ice); font-size: 25px; font-variant-numeric: tabular-nums; }
+.m6-fraction { display: inline-grid; text-align: center; }
+.m6-fraction > span { padding: 3px 12px; }
+.m6-fraction > span:first-child { border-bottom: 1px solid var(--ice); }
+.m6-cal-equations { margin: 10px 0; }
+.m6-cal-equations > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.m6-cal-equations code { color: var(--ink); font-size: 14px; }
+.m6-cal-guide .pairs { grid-template-columns: minmax(0,1fr); gap: 3px; margin: 10px 0; }
+.m6-cal-guide .pairs b { white-space: nowrap; }
+@media (max-width: 950px) {
+    .m6-calibration-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 480px) {
+    .m6-cal-progress .pairs { grid-template-columns: minmax(0,1fr); }
+    .m6-cal-visual, .m6-cal-guide { padding: 8px; }
+}
+
+/* Acceptance rehearsal: playback, geometry and measured-model trace. */
+.m6-rehearsal-criterion {
+    padding: 8px 10px; border-left: 3px solid var(--ice);
+    background: var(--field); margin-top: 12px; color: var(--muted);
+}
+.m6-rehearsal-criterion strong { color: var(--ink); margin-right: 10px; }
+.m6-rehearsal-fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.m6-rehearsal-fields:has(#rehearsal-cell-label[hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.m6-rehearsal-controls > span { margin-left: auto; }
+.m6-rehearsal-playback {
+    margin: 12px 0; padding: 11px 13px; background: var(--field);
+    border: 1px solid var(--line); border-radius: 7px;
+}
+.m6-rehearsal-playback .bar { justify-content: space-between; }
+#rehearsal-seek { display: block; width: 100%; padding: 0; margin: 12px 0; accent-color: var(--ice); height: 6px; cursor: pointer; }
+#rehearsal-seek:disabled { cursor: default; }
+.m6-sequence { display: flex; flex-wrap: wrap; gap: 6px; }
+.m6-sequence > span {
+    flex: 1 0 64px; text-align: center; border: 1px solid var(--line);
+    border-radius: 4px; background: var(--panel); color: var(--muted);
+    font-size: 12px; padding: 4px 5px;
+}
+.m6-sequence > .done { border-color: #497966; color: var(--green); background: #16312a; }
+.m6-sequence > .current { border-color: var(--ice); color: var(--ice); background: var(--ice-dim); }
+.m6-rehearsal-visuals { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.m6-rehearsal-visual { min-width: 0; background: var(--field); border: 1px solid var(--line); padding: 10px; border-radius: 8px; }
+.m6-rehearsal-visual .bar { justify-content: space-between; min-height: 23px; }
+.m6-rehearsal-visual canvas { display: block; width: 100%; height: auto; margin: 9px 0 6px; border: 1px solid var(--line); border-radius: 5px; }
+.m6-rehearsal-metrics { gap: 12px; margin: 14px 0 10px; }
+.m6-rehearsal-metrics b { font-size: clamp(21px,2vw,30px); overflow-wrap: anywhere; }
+#rehearsal-verdict.m6-model-pass { color: var(--green); }
+#rehearsal-verdict.m6-model-fail { color: var(--red); }
+#rehearsal-verdict.m6-model-unknown { color: var(--amber); }
+#rehearsal-table tr.chosen td:first-child { box-shadow: inset 3px 0 0 var(--ice); }
+@media(max-width: 1000px) {
+    .m6-rehearsal-visuals { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width: 800px) {
+    .m6-rehearsal-fields,.m6-rehearsal-fields:has(#rehearsal-cell-label[hidden]) { grid-template-columns: minmax(0,1fr); }
+    .m6-rehearsal-controls > span { flex-basis: 100%; margin-left: 0; }
+}
+
+/* Physical log and submission report, intentionally separate from simulation. */
+.m6-physical-grid { display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start; }
+.m6-physical-entry,.m6-physical-guide { min-width:0;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:13px; }
+.m6-physical-entry .subpanel { margin-top:12px;padding-top:12px; }
+.m6-physical-confirm { margin-top:14px;padding:9px 10px;background:var(--raise);border-radius:5px; }
+.m6-physical-criterion { border-left:3px solid var(--ice);padding:9px 11px;margin:12px 0;background:var(--raise);border-radius:0 4px 4px 0; }
+.m6-physical-criterion small,.m6-physical-criterion b { display:block; }
+.m6-physical-criterion b { margin-top:4px;font-size:14px; }
+#physical-plan { color:var(--muted);padding-left:23px;margin:9px 0;line-height:1.5; }
+#physical-plan li { padding:6px 0; }
+.m6-draft-value { margin:13px 0 9px; }
+.m6-draft-value strong { display:block;margin-top:3px;font:700 28px/1.2 var(--head);color:var(--ice);overflow-wrap:anywhere; }
+.m6-physical-guide .notice { margin-top:16px; }
+.m6-log-tools { display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0; }
+.m6-log-tools label { min-width:190px; }
+.m6-log-tools .actions { margin:0; }
+#physical-table td { white-space:normal;vertical-align:top;overflow-wrap:anywhere; }
+#physical-table td:first-child { min-width:120px; }
+#physical-table details { min-width:120px;max-width:380px; }
+#physical-table details p { color:var(--muted);overflow-wrap:anywhere; }
+.m6-report-kpis,.m6-report-progress { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0; }
+.m6-report-kpis > div,.m6-report-criterion { background:var(--field);border:1px solid var(--line);border-radius:7px;padding:12px;min-width:0; }
+.m6-report-kpis strong { display:block;font:700 clamp(20px,2vw,30px)/1.15 var(--head);margin-top:6px;color:var(--ice);overflow-wrap:anywhere; }
+.m6-report-criterion { display:flex;flex-direction:column;gap:5px;align-items:flex-start; }
+.m6-report-value { color:var(--ink);font:700 22px/1.2 var(--head);overflow-wrap:anywhere; }
+.m6-report-criterion .state-chip { white-space:normal; }
+.m6-report-summary td,.m6-report-evidence td { white-space:normal;vertical-align:top;overflow-wrap:anywhere; }
+.m6-report-summary td:first-child,.m6-report-evidence td:first-child { min-width:110px; }
+.m6-report-evidence td small { display:block;margin-top:4px; }
+@media(max-width:1100px) {
+    .m6-physical-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:700px) {
+    .m6-report-kpis,.m6-report-progress { grid-template-columns:minmax(0,1fr); }
+    .m6-physical-entry,.m6-physical-guide { padding:10px; }
+}
+@media print {
+    body.m6-printing #m6-report .m6-report-kpis,body.m6-printing #m6-report .m6-report-progress { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+    body.m6-printing #m6-report .m6-report-kpis > div,body.m6-printing #m6-report .m6-report-criterion { padding:7px;border:1px solid #bbb;break-inside:avoid; }
+    body.m6-printing #m6-report .m6-report-kpis strong,body.m6-printing #m6-report .m6-report-value { font-size:16px; }
+    body.m6-printing #m6-report .m6-report-evidence td { white-space:normal;overflow-wrap:anywhere; }
+    body.m6-printing #m6-report .m6-report-evidence thead,body.m6-printing #m6-report .m6-report-summary thead { display:table-header-group; }
+}
+@media print {
+    body.m6-printing #m6-report th { white-space:normal;overflow-wrap:anywhere; }
+    body.m6-printing #m6-report td:first-child { min-width:0; }
+    body.m6-printing #m6-report .state-chip { white-space:normal; }
+}
+
+/* Read-only connection, using the same lab palette and font sizes. */
+.m6-connection-message { margin: 7px 0 2px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.m6-stop:not(:disabled) { background: #b22640; border-color: #d65b70; color: white; }
+.m6-hardware { margin: 12px 0 16px; }
+.m6-hw-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
+.m6-hw-box { min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 12px; background: rgba(0,0,0,.12); }
+.m6-hw-box h4 { margin: 0 0 10px; color: var(--ink); font-size: 14px; }
+.m6-hw-box table { width: 100%; font-variant-numeric: tabular-nums; }
+.m6-hw-box th:not(:first-child), .m6-hw-box td:not(:first-child) { text-align: right; }
+.m6-hw-sensor-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(90px,1fr)); gap: 12px; }
+.m6-hw-sensor-grid small { display: block; color: var(--muted); }
+.m6-hw-sensor-grid b { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+@media (max-width: 960px) { .m6-hw-grid { grid-template-columns: 1fr; } }
+
+
+/* Motion firmware panel remains distinct from the simulated model. */
+.m6-firmware-choice { display:flex; flex-direction:column; gap:1px; font-size:12px; color:var(--muted); }
+.m6-firmware-choice select { min-width:110px; padding:5px 7px; }
+.m6-live-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0; }
+.m6-live-grid .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.m6-live-grid .fields label:first-child { grid-column:1 / -1; }
+.m6-live-confirm { display:flex; align-items:flex-start; gap:8px; padding:12px 0; color:var(--ink); }
+.m6-live-confirm input { width:auto; margin-top:4px; flex:none; }
+.m6-live-grid h3 { margin:0 0 10px; }
+.m6-live-result { border-top:1px solid var(--line); padding-top:14px; margin-top:18px; }
+#live-motion-message { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+@media(max-width:960px) { .m6-live-grid { grid-template-columns:1fr; } }
+@media(max-width:650px) { .m6-live-grid .fields { grid-template-columns:1fr; } }
+
+
+/* Independent live manual-spin capture, separate from the synthetic diagram. */
+.m6-live-calibration { margin:12px 0 18px; }
+.m6-live-cal-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+.m6-live-cal-steps { padding-left:21px; color:var(--muted); margin:9px 0; }
+.m6-live-cal-steps li { padding:4px 0; }
+.m6-live-cal-progress { margin:15px 0 4px; }
+.m6-live-cal-progress progress { width:100%; accent-color:var(--ice); height:8px; }
+.m6-live-cal-values { margin:16px 0; }
+@media(max-width:960px) { .m6-live-cal-grid { grid-template-columns:1fr; } }
+
+/* Guided hardware commissioning: same cards and left/right colours as live telemetry. */
+.m6-guide { margin:14px 0; }
+.m6-guide-settings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:end; margin:12px 0; }
+.m6-guide-settings label { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.m6-guide-settings select { width:100%; }
+.m6-guide-settings div { min-width:0; }
+.m6-guide-settings small,.m6-guide-settings b { display:block; }
+.m6-guide-progress { border-top:1px solid var(--line); margin:14px 0 0; padding-top:12px; }
+.m6-guide-progress progress { width:100%; height:9px; accent-color:var(--ice); }
+.m6-guide-history { margin:14px 0; }
+.m6-guide-metrics { margin:10px 0; }
+.m6-guide-table { overflow-x:auto; margin:8px 0; }
+.m6-guide-table table { min-width:600px; }
+@media(max-width:650px){.m6-guide-settings{grid-template-columns:1fr;}}
+
+#live-special-setup, #powered-result { margin: 12px 0; }
+#live-align-config .fields { margin-top: 8px; }
+#live-align-config .fields label { min-width: 0; }
+#live-special-setup[hidden], #live-align-config[hidden], #powered-result[hidden] { display: none !important; }
+
+/* Phase 1: robot preparation and calibration profile. Keep M5's layout,
+   typography and controls; all additional styles remain scoped to M6. */
+.m6-lab .m6-setup-hero {
+    display:grid;grid-template-columns:minmax(0, 1.5fr) minmax(140px,.65fr);
+    align-items:center;gap:18px;padding:16px 18px;margin:14px 0;
+    border:1px solid var(--line);border-radius:7px;background:#0d1720;
+}
+.m6-setup-hero h3 {font-size:1.25rem;margin:0 0 8px}
+.m6-setup-hero img {width:100%;max-width:240px;height:138px;object-fit:contain;justify-self:end}
+.m6-setup-facts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.m6-setup-facts>div {border:1px solid var(--line);border-radius:5px;padding:11px;min-width:0;background:#111c26}
+.m6-setup-facts small,.m6-setup-wheel-grid small,.m6-profile-source small {display:block;color:var(--muted);margin-bottom:5px}
+.m6-setup-facts b {display:block;font-size:1.13rem;overflow-wrap:anywhere}
+.m6-profile-facts>div:first-child b {color:var(--cyan,#7fe0ff)}
+.m6-setup-sensor-panel {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.85fr);gap:14px;margin:13px 0;align-items:center}
+.m6-setup-map {height:248px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:6px;background-color:#0c141c;
+    background-image:linear-gradient(#25344266 1px,transparent 1px),linear-gradient(90deg,#25344266 1px,transparent 1px);background-size:24px 24px}
+.m6-schematic-body {position:absolute;left:50%;top:53%;width:96px;height:96px;transform:translate(-50%,-50%);border-radius:22px;background:#254f93;border:2px solid #729ceb;box-shadow:0 4px 12px #03080d}
+.m6-schematic-body .m6-board {position:absolute;inset:14px 17px 14px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#182a38;border:1px solid #6c8294;color:#e5f2f7;font-size:10px}
+.m6-board span {font-size:20px;line-height:1}
+.m6-board small {font-size:9px;color:#b7c7d4}
+.m6-schematic-body .m6-wheel {position:absolute;top:19px;width:13px;height:56px;background:repeating-linear-gradient(#192530 0 5px,#52616e 5px 7px);border-radius:4px;border:1px solid}
+.m6-schematic-body .m6-wheel.l {left:-11px;border-color:#7fe0ff}
+.m6-schematic-body .m6-wheel.r {right:-11px;border-color:#ffb067}
+.m6-schematic-body .m6-axle {position:absolute;left:-8px;right:-8px;height:1px;top:48px;border-top:1px dashed #a9c2d4;pointer-events:none}
+.m6-sensor {position:absolute;color:#95a4b1;display:flex;align-items:center;font-size:11px;gap:6px;transition:color .15s}
+.m6-sensor span {display:flex;flex-direction:column;white-space:nowrap;align-items:center}
+.m6-sensor b {font-size:13px;color:inherit}
+.m6-sensor i {border-color:#536270;border-style:dashed;border-width:0;display:block;flex:1}
+.m6-sensor.available {color:#7fe0ff}
+.m6-sensor.available i {border-color:#7fe0ff;filter:drop-shadow(0 0 4px #4cbfe799)}
+.m6-sensor-front {top:10px;left:50%;height:75px;transform:translateX(-50%);flex-direction:column-reverse}
+.m6-sensor-front i {border-left-width:2px;width:0}
+.m6-sensor-left {left:9px;right:calc(50% + 61px);top:53%;transform:translateY(-50%);flex-direction:row-reverse}
+.m6-sensor-right {right:9px;left:calc(50% + 61px);top:53%;transform:translateY(-50%)}
+.m6-sensor-left i,.m6-sensor-right i {border-top-width:2px}
+.m6-diagram-caption {position:absolute;bottom:8px;left:0;right:0;text-align:center;color:var(--muted);font-size:11px}
+.m6-setup-sensor-info h4 {margin-bottom:8px}
+.m6-setup-sensor-info .state-chip {white-space:normal;display:inline-block}
+.m6-wheel-check {margin-top:12px}
+.m6-setup-wheel-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.m6-setup-wheel-grid>div {padding:12px;border:1px solid var(--line);border-radius:5px;background:#0c141c}
+.m6-setup-wheel-grid b {display:block;font-size:1.12rem;margin:7px 0}
+.m6-setup-wheel-grid button {margin-top:5px;width:100%;white-space:normal}
+.m6-profile>label:not(.m6-live-confirm) {display:block;margin-top:12px}
+.m6-profile select {width:100%;max-width:100%;margin-top:6px}
+.m6-profile-source {margin:10px 0;overflow-wrap:anywhere}
+.m6-profile-message {min-height:1.4em}
+@media(max-width:730px){
+    .m6-lab .m6-setup-hero {grid-template-columns:1fr;padding:12px}
+    .m6-setup-hero img {grid-row:1;justify-self:center;height:115px}
+    .m6-setup-sensor-panel {grid-template-columns:1fr}
+    .m6-setup-facts {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:410px){
+    .m6-setup-wheel-grid {grid-template-columns:1fr}
+    .m6-setup-map {height:228px}
+    .m6-sensor-left {left:5px}
+    .m6-sensor-right {right:5px}
+}
+.m6-setup-tabs {display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 8px}
+.m6-setup-tabs button {flex:1;white-space:normal;min-width:120px;text-align:center}
+.m6-setup-tabs button[aria-pressed="true"] {background:#173142;color:#7fe0ff;border-color:#589bb5}
+.m6-lab [hidden] {display:none!important}
+
+/* Phase 2: shared view switches and source-specific geometry. */
+.m6-stage-layout {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(245px,1fr);gap:14px;align-items:start;margin-top:12px}
+.m6-stage-layout>div {min-width:0}
+.m6-viz-flat>canvas,#alignment-map {display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.m6-shared-3d .three {display:block}
+.m6-shared-3d .art-bar {margin-bottom:8px}
+.m6-shared-3d .stage {height:clamp(290px,26vw,440px);border:1px solid var(--line)}
+.m6-shared-3d .tag b {font-size:13px}
+.m6-shared-3d .tag.low:nth-child(3) b {color:var(--ice)}
+.m6-shared-3d .tag.low:nth-child(4) b {color:var(--amber)}
+.m6-viz-metrics {background:#0c141c;border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}
+.m6-viz-value {padding:8px 0;border-bottom:1px solid var(--line)}
+.m6-viz-value small,.m6-viz-pair small {display:block;color:var(--muted);margin-bottom:5px}
+.m6-viz-value b {display:block;font-size:1.13rem;overflow-wrap:anywhere}
+.m6-viz-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.m6-viz-pair b {overflow-wrap:anywhere}
+.m6-viz-sensors {grid-template-columns:repeat(3,minmax(0,1fr))}
+.m6-run-visual {margin-bottom:14px}
+.m6-manual-visual {margin-bottom:14px}
+.m6-align-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.m6-align-controls label {display:block;border:1px solid var(--line);border-radius:6px;background:#0d1720;padding:12px}
+.m6-align-controls label b {float:right;color:var(--ice)}
+.m6-align-controls input {display:block;width:100%;margin-top:10px}
+.m6-align-stages {grid-template-columns:repeat(5,minmax(0,1fr))}
+.m6-align-explain code {white-space:normal}
+.m6-align-view .m6-viz-metrics table td:last-child,.m6-align-view .m6-viz-metrics table th:last-child{text-align:right}
+#cal-viz-host #cal-diagram {margin-top:0}
+#calibration .m6-calibration-grid {margin-bottom:14px}
+#rehearsal-viz-host .m6-shared-3d .stage {height:clamp(260px,23vw,400px)}
+@media (max-width:1000px){.m6-stage-layout {grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.m6-shared-3d .stage {height:300px}.m6-align-controls {grid-template-columns:1fr}.m6-align-stages {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Phase 3: sampled diagnostics, inside the existing supervised hardware tab. */
+.m6-diag {margin:14px 0;scroll-margin-top:155px}
+.m6-diag-toolbar {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+.m6-diag-toolbar .seg {flex-wrap:wrap}
+.m6-diag-toolbar button {padding:7px 11px;white-space:normal}
+.m6-diag-toolbar button[aria-pressed="true"] {color:var(--ice);border-color:#589bb5;background:#173142}
+.m6-diag-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.m6-diag-kpis>div {border:1px solid var(--line);background:var(--field);border-radius:6px;padding:10px;min-width:0}
+.m6-diag-kpis small,.m6-diag-ranges small {display:block;color:var(--muted);line-height:1.35;margin-bottom:4px}
+.m6-diag-kpis b {font-size:1.25rem;color:var(--ice);font-variant-numeric:tabular-nums}
+.m6-diag-window {display:flex;align-items:center;gap:8px;color:var(--muted)}
+.m6-diag-window select {width:auto}
+.m6-diag-charts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.m6-diag-chart {min-width:0;padding:12px;border:1px solid var(--line);border-radius:7px;background:var(--field)}
+.m6-diag-chart h4,.m6-diag-inspector h4 {margin:0 0 8px;font-size:1rem}
+.m6-diag-chart canvas {display:block;width:100%;height:auto}
+.m6-diag-legend {display:flex;gap:14px;flex-wrap:wrap;min-height:22px;font-size:12px;color:var(--muted)}
+.m6-diag-legend span::before {content:"";display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px;background:var(--series-color);border-radius:2px}
+.m6-diag-inspector {padding:12px;background:var(--field);border:1px solid var(--line);border-radius:7px;margin:12px 0}
+.m6-diag-follow {display:flex;gap:6px;align-items:center;font-size:13px}
+.m6-diag-follow input {width:auto}
+.m6-diag-cursor {display:grid;grid-template-columns:minmax(120px,auto) minmax(0,1fr);gap:12px;align-items:center;color:var(--muted);margin:9px 0}
+.m6-diag-cursor input {width:100%}
+.m6-diag-readouts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;align-items:start}
+.m6-diag-other {border-left:1px solid var(--line);padding-left:14px}
+.m6-diag-ranges {display:flex;flex-wrap:wrap;gap:16px;padding:7px 0}
+.m6-diag-ranges b {font-variant-numeric:tabular-nums;font-size:1.15rem}
+.m6-diag-readouts td {font-variant-numeric:tabular-nums}
+@media(max-width:1050px){.m6-diag-charts,.m6-diag-readouts {grid-template-columns:1fr}.m6-diag-other {border-left:0;border-top:1px solid var(--line);padding:12px 0 0}}
+@media(max-width:600px){.m6-diag-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.m6-diag-cursor {grid-template-columns:1fr}.m6-diag {scroll-margin-top:220px}}
+
+/* Phase 4: short, task-oriented views within the supervised hardware panel. */
+.m6-workflow {margin:14px 0 17px}
+.m6-work-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px}
+.m6-work-tabs button {min-height:42px;text-align:center;white-space:normal}
+.m6-work-tabs button[aria-pressed="true"] {background:#173142;color:var(--ice);border-color:#589bb5;box-shadow:inset 0 -2px #7fe0ff}
+.m6-work-status {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.m6-work-status>div {padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:6px}
+.m6-work-status small {display:block;color:var(--muted);margin-bottom:4px}
+.m6-work-status b {display:block;font-size:14px;line-height:1.4}
+#work-guide-note {padding:8px 0 0;margin:0}
+#live-motion-view,#m6-workspace-control,#m6-workspace-guide,#m6-workspace-telemetry,.m6-work-tabs button {scroll-margin-top:172px}
+.m6-guide-plan {border-top:1px solid var(--line);padding-top:12px;margin:12px 0}
+.m6-guide-plan h4,.m6-guide-measure h4 {font-size:1rem;margin:0 0 6px}
+.m6-guide-cards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:10px 0 14px}
+.m6-guide-card {min-width:0;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:10px}
+.m6-guide-card-top {display:flex;justify-content:space-between;align-items:center}
+.m6-guide-card-top small {color:var(--muted)}
+.m6-guide-card-top b {font-size:24px;color:var(--ice);line-height:1}
+.m6-guide-card>b {font-size:14px;overflow-wrap:anywhere}
+.m6-guide-card-status {color:var(--muted);line-height:1.3}
+.m6-guide-card.current {border-color:var(--ice);background:#132a36}
+.m6-guide-card.current .m6-guide-card-status {color:var(--ice)}
+.m6-guide-card.reached {border-color:#52826e}
+.m6-guide-card.reached .m6-guide-card-status {color:#8fe3b0}
+.m6-guide-card.interrupted {border-color:#c2776c}
+.m6-guide-card.interrupted .m6-guide-card-status {color:#f4a49b}
+.m6-guide-card.blocked {opacity:.75}
+.m6-guide-measure {border-left:2px solid #7ab9cf;padding:8px 12px;background:#14212b;border-radius:4px}
+.m6-guide-measure ol {padding-left:22px;margin:4px 0;color:var(--muted);line-height:1.55}
+.m6-guide-measure li {margin:4px 0}
+.m6-experiment-handoff {margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.m6-experiment-handoff h3 {margin-bottom:5px}
+@media(max-width:760px){.m6-guide-cards {grid-template-columns:repeat(2,minmax(0,1fr))}.m6-work-status {grid-template-columns:1fr}.m6-work-tabs button{font-size:12px;padding:6px 4px}}
+
+/* Physical report: status checklist and real-attempt history, not simulated data. */
+.m6-report-readiness,.m6-report-history { margin:14px 0; }
+.m6-report-checklist { display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:12px 0; }
+.m6-report-task { display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-content:start;padding:12px;background:var(--field);border:1px solid var(--line);border-radius:6px; }
+.m6-report-task .state-chip { justify-self:start;white-space:normal; }
+.m6-report-task small { color:var(--muted);line-height:1.4; }
+.m6-report-history .bar { flex-wrap:wrap;gap:8px; }
+.m6-report-history .bar label { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
+.m6-report-history select { min-width:170px;max-width:100%; }
+.m6-report-empty { padding:24px 12px;background:var(--field);color:var(--muted);border:1px dashed var(--line);text-align:center;border-radius:6px; }
+.m6-history-row { display:grid;grid-template-columns:minmax(125px,.75fr) minmax(180px,2fr) minmax(110px,.65fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line); }
+.m6-history-row small { display:block;color:var(--muted);margin-top:4px; }
+.m6-history-row .state-chip { justify-self:start;white-space:normal; }
+.m6-history-chart { min-width:0;display:grid;gap:5px; }
+.m6-history-line { display:grid;grid-template-columns:minmax(30px,1fr) minmax(100px,auto);gap:8px;align-items:center;font-variant-numeric:tabular-nums; }
+.m6-history-track { position:relative;background:var(--line);height:13px;border-radius:3px; }
+.m6-history-bar { height:100%;background:var(--ice);border-radius:3px; }
+.m6-history-bar.after { background:#e7ad78; }
+.m6-history-limit { position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #f5d19c; }
+@media(max-width:720px){.m6-history-row{grid-template-columns:minmax(0,1fr);gap:7px;}}
+@media print {
+    body.m6-printing #m6-report .m6-report-history { display:none; }
+    body.m6-printing #m6-report .m6-report-checklist { grid-template-columns:repeat(2,minmax(0,1fr));gap:5px; }
+    body.m6-printing #m6-report .m6-report-task { padding:6px;border:1px solid #bbb;break-inside:avoid; }
+}
+
+/* Reopen and compare diagnostics, separate from the physical record register. */
+.m6-diag-archive {margin-top:16px;}
+.m6-archive-slots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;}
+.m6-archive-slots>div {background:var(--field);border:1px solid var(--line);border-radius:7px;padding:13px;min-width:0;}
+.m6-archive-slots p {overflow-wrap:anywhere;}
+.m6-archive-slots .actions {flex-wrap:wrap;}
+#diag-compare-table td,#diag-compare-table th {white-space:normal;overflow-wrap:anywhere;}
+@media(max-width:720px){.m6-archive-slots{grid-template-columns:1fr;}}

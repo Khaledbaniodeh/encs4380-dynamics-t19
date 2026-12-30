@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>M6 | WALL.E Control Lab</title>
+    <!-- head:start -->
+    <link rel="icon" href="../robot/icon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap">
+    <link rel="stylesheet" href="../m5/style.css?v=20">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="modulepreload" href="app.mjs?v=19">
+    <link rel="modulepreload" href="moves.mjs?v=5">
+    <link rel="modulepreload" href="calibration.mjs?v=3">
+    <link rel="modulepreload" href="acceptance.mjs?v=6">
+    <link rel="modulepreload" href="rehearsal-view.mjs?v=1">
+    <link rel="modulepreload" href="physical.mjs?v=3">
+    <link rel="modulepreload" href="dashboard.mjs?v=7">
+    <link rel="modulepreload" href="report-state.mjs?v=2">
+    <link rel="modulepreload" href="hardware.mjs?v=10">
+    <link rel="modulepreload" href="transport.mjs?v=1">
+    <link rel="modulepreload" href="motion-transport.mjs?v=3">
+    <link rel="modulepreload" href="live-calibration.mjs?v=5">
+    <link rel="modulepreload" href="guided-tests.mjs?v=3">
+    <link rel="modulepreload" href="setup.mjs?v=2">
+    <link rel="modulepreload" href="visual-state.mjs?v=1">
+    <link rel="modulepreload" href="visual-view.mjs?v=2">
+    <link rel="modulepreload" href="telemetry-state.mjs?v=2">
+    <link rel="modulepreload" href="diagnostic-archive.mjs?v=1">
+    <link rel="modulepreload" href="telemetry-chart.mjs?v=2">
+    <link rel="modulepreload" href="telemetry-view.mjs?v=3">
+    <link rel="modulepreload" href="workflow-state.mjs?v=1">
+    <link rel="modulepreload" href="workflow-view.mjs?v=1">
+    <!-- head:end -->
+    <script type="module" src="app.mjs?v=19"></script>
+</head>
+<body class="m6-lab">
+<header class="site">
+    <a class="brand" href="../../index.html">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M4 30h7V7M11 30c3-16 9-22 21-22"/>
+        </svg>
+        <span>Dynamics Lab<small>ENCS4380 · TEAM T19</small></span>
+    </a>
+    <a href="../">Control Lab</a>
+    <a href="../m4.html">M4 Lab</a>
+    <a href="../m5/">M5 Lab</a>
+    <a href="./" aria-current="page">M6</a>
+    <a href="guide.html">Guide</a>
+</header>
+
+<div class="sticky">
+    <div class="topbar">
+        <strong id="connection">Disconnected</strong>
+        <div id="status">
+            <div class="metric">Telemetry<b id="m6-hw-telemetry">—</b></div>
+            <div class="metric">Motor<b id="m6-hw-motor">—</b></div>
+            <div class="metric">Firmware<b id="m6-hw-safety">Not verified</b></div>
+        </div>
+        <label class="m6-firmware-choice" for="m6-firmware-select"><span>Connect firmware</span>
+            <select id="m6-firmware-select"><option value="motion" selected>Motion · v4</option><option value="readonly">Read-only · v1</option></select>
+        </label>
+        <button id="m6-connect" class="primary" type="button" disabled>Connect ESP32</button>
+        <button id="open-simulator" type="button">Simulation</button>
+        <button id="m6-disconnect" type="button" disabled>Disconnect</button>
+        <button id="m6-stop" class="danger m6-stop" type="button" title="Available only after M6 firmware verification; use the physical cutoff for motor power" disabled>STOP</button>
+        <button id="open-physical" type="button">Physical log</button>
+    </div>
+    <p id="m6-hw-message" class="m6-connection-message" role="status" aria-live="polite">
+        Select the matching M6 firmware before connecting. Motor drive starts disabled.
+    </p>
+    <p id="notice" class="muted">
+        Motor drive is disabled until an explicitly armed hardware move. Keep the physical motor-power cutoff ready.
+        Live readings, simulation and manually confirmed evidence are separate.
+    </p>
+</div>
+
+<div class="title-row">
+    <h1>Turning &amp; Basic Moves Lab</h1>
+    <div class="goal">
+        <div>
+            <strong>Eight right turns ±5°, loop return ≤20 mm, no wall contact in dead end</strong>
+            <span id="acceptance-summary">0 of 3 reported criteria met</span>
+        </div>
+        <div class="pips" id="m6-pips" role="img" aria-label="0 of 3 reported criteria met">
+            <i></i><i></i><i></i>
+        </div>
+    </div>
+</div>
+<nav class="nav m6-nav" id="m6-nav" role="tablist" aria-label="Milestone 6 experiments"></nav>
+
+<main>
+    <div class="layout m6-layout">
+        <div class="workspace">
+            <section class="panel" id="overview">
+                <div class="bar">
+                    <h2>Overview &amp; Setup</h2>
+                    <span id="overview-count" class="state-chip">0 physical attempts</span>
+                </div>
+                <p class="muted">
+                    Start with M4 encoder calibration, then use M5 straight-line control
+                    to prepare turning, basic moves and repeatable navigation.
+                </p>
+                <div class="m6-setup-hero">
+                    <div>
+                        <h3>Prepare WALL.E</h3>
+                        <p class="muted">Check the encoder signs and wall sensors, then select an independently recorded track-width calibration before commissioning movement.</p>
+                        <div class="m6-setup-facts">
+                            <div><small>Maze cell pitch</small><b>182 mm</b></div>
+                            <div><small>Nominal axle track</small><b>82 mm</b></div>
+                            <div><small>Firmware scales</small><b>From M4</b></div>
+                        </div>
+                    </div>
+                    <img src="../robot/normal.webp" alt="WALL.E team robot" width="1380" height="1040">
+                </div>
+                <div class="m6-setup-tabs" role="group" aria-label="Setup sections">
+                    <button id="setup-tab-checks" type="button" aria-pressed="true">Robot checks</button>
+                    <button id="setup-tab-profile" type="button" aria-pressed="false">Calibration profile</button>
+                    <button id="setup-tab-tasks" type="button" aria-pressed="false">Milestone checklist</button>
+                </div>
+                <div id="setup-checks-panel" class="subpanel m6-hardware">
+                    <div class="bar">
+                        <h3>Live ESP32 readings</h3>
+                        <span id="m6-hw-badge" class="state-chip">No live connection</span>
+                    </div>
+                    <p class="muted">Live encoder and distance-sensor readings from either dedicated M6 sketch. Use Live Basic Moves for explicitly armed commands.</p>
+                    <div class="m6-setup-sensor-panel">
+                        <div class="m6-setup-map" aria-label="Schematic top view of the robot with three wall sensors">
+                            <div class="m6-sensor m6-sensor-front" id="setup-beam-front"><i></i><span>Front <b id="setup-range-front">—</b></span></div>
+                            <div class="m6-sensor m6-sensor-left" id="setup-beam-left"><i></i><span>Left <b id="setup-range-left">—</b></span></div>
+                            <div class="m6-sensor m6-sensor-right" id="setup-beam-right"><i></i><span>Right <b id="setup-range-right">—</b></span></div>
+                            <div class="m6-schematic-body"><i class="m6-wheel l"></i><i class="m6-wheel r"></i><div class="m6-board"><span>↑</span><b>WALL.E</b><small>ESP32</small></div><i class="m6-axle"></i></div>
+                            <span class="m6-diagram-caption">Top view · schematic, not to scale</span>
+                        </div>
+                        <div class="m6-setup-sensor-info">
+                            <h4>Wall sensor check</h4>
+                            <strong class="state-chip" id="setup-sensor-state">Disconnected / no sample</strong>
+                            <p class="muted">The beams illuminate only for available live ranges. Their lengths are schematic, not distance measurements.</p>
+                            <p class="muted">Check that each reading responds to the corresponding wall. A valid range alone does not establish sensor mounting, calibration or clearance.</p>
+                        </div>
+                    </div>
+                    <div class="m6-hw-grid">
+                        <div class="m6-hw-box">
+                            <h4>Encoders (raw signed ticks)</h4>
+                            <table>
+                                <thead><tr><th>Reading</th><th class="cal-L">Left</th><th class="cal-R">Right</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Current count</td><td id="m6-hw-tick-l">—</td><td id="m6-hw-tick-r">—</td></tr>
+                                    <tr><td>Change from reference</td><td id="m6-hw-delta-l">—</td><td id="m6-hw-delta-r">—</td></tr>
+                                </tbody>
+                            </table>
+                            <p class="muted" id="m6-hw-reference-status">No encoder reference</p>
+                            <div class="actions">
+                                <button id="m6-reference" type="button" disabled>Set encoder reference</button>
+                                <button id="m6-clear-reference" type="button" disabled>Clear</button>
+                            </div>
+                        </div>
+                        <div class="m6-hw-box">
+                            <h4>Wall sensors and board</h4>
+                            <div class="m6-hw-sensor-grid">
+                                <div><small>Left ToF</small><b id="m6-hw-tof-l">—</b></div>
+                                <div><small>Front ToF</small><b id="m6-hw-tof-f">—</b></div>
+                                <div><small>Right ToF</small><b id="m6-hw-tof-r">—</b></div>
+                                <div><small>Battery ADC</small><b id="m6-hw-adc">—</b></div>
+                                <div><small>Board sample time</small><b id="m6-hw-ms">—</b></div>
+                            </div>
+                            <p class="muted">Missing or stale ranges are blank. Battery ADC is not a calibrated voltage.</p>
+                        </div>
+                    </div>
+                    <div class="m6-hw-box m6-wheel-check">
+                        <div class="bar"><h4>Encoder direction check</h4><span id="setup-wheel-state" class="state-chip">Direction check pending</span></div>
+                        <p class="muted">With motor power independently isolated, set an encoder reference. Observe one wheel moving forward by hand, then confirm the corresponding sign. Set a new reference for the other wheel.</p>
+                        <label class="m6-live-confirm"><input id="setup-isolated" type="checkbox" disabled> Motor power physically isolated; I will observe each wheel independently.</label>
+                        <div class="m6-setup-wheel-grid">
+                            <div><small class="cal-L">Left · forward raw sign +</small><b id="setup-direction-l">—</b><small id="setup-check-l">Not confirmed</small><button id="setup-verify-l" type="button" disabled>I observed left forward</button></div>
+                            <div><small class="cal-R">Right · forward raw sign −</small><b id="setup-direction-r">—</b><small id="setup-check-r">Not confirmed</small><button id="setup-verify-r" type="button" disabled>I observed right forward</button></div>
+                        </div>
+                        <p class="muted m6-small">Session-only observations. Disconnecting or leaving idle clears the confirmations. No motor commands are sent.</p>
+                    </div>
+                    <p class="notice">A live connection is not physical acceptance. Check wheel signs and sensors with motor power isolated; independently measure real motion before recording it.</p>
+                </div>
+                <div id="setup-profile-panel" class="subpanel m6-profile" hidden>
+                    <div class="bar"><h3>Robot calibration profile</h3><span class="state-chip" id="setup-profile-status">No calibration selected</span></div>
+                    <div class="m6-setup-facts m6-profile-facts">
+                        <div><small>Selected estimate</small><b id="setup-selected-track">—</b></div>
+                        <div><small>Saved calibration</small><b id="setup-saved-track">Not selected</b></div>
+                        <div><small>Current command track</small><b id="setup-command-track">82 mm</b></div>
+                    </div>
+                    <label>Completed ten-spin physical record<select id="setup-cal-choice"><option value="">Select a completed physical calibration</option></select></label>
+                    <div class="m6-profile-source"><small>Evidence reference</small><b id="setup-profile-source">—</b></div>
+                    <p class="muted" id="setup-profile-compatibility">Initial 82 mm is nominal, not a measured width.</p>
+                    <div class="actions">
+                        <button id="setup-save-profile" class="primary" type="button" disabled>Save selection</button>
+                        <button id="setup-clear-profile" type="button" disabled>Clear selection</button>
+                        <button id="setup-export-profile" type="button" disabled>Export profile JSON</button>
+                    </div>
+                    <label class="m6-live-confirm"><input id="setup-apply-confirm" type="checkbox" disabled> I reviewed this real measurement and its compatibility with the current firmware.</label>
+                    <div class="actions"><button id="setup-apply-track" type="button" disabled>Copy saved width to command track</button><button id="setup-open-motion" type="button">Open live moves</button></div>
+                    <p id="setup-profile-message" class="muted" role="status" aria-live="polite"></p>
+                    <div class="actions"><button id="setup-open-calibration" type="button">Open calibration calculator</button><button id="setup-open-record" type="button">Record ten-spin observation</button></div>
+                    <p class="muted m6-small">Saved selection stays in this browser. Applying only fills the current command field, rounded to 0.01 mm; it does not change firmware, simulation, or acceptance records. Reapply after reload if needed.</p>
+                </div>
+                <div id="setup-tasks-panel" hidden>
+                <div class="tablewrap m6-task-wrap">
+                    <table class="tasks m6-tasks">
+                        <thead>
+                            <tr>
+                                <th scope="col">Step</th>
+                                <th scope="col">What the milestone needs</th>
+                                <th scope="col">Physical record</th>
+                                <th scope="col"><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="m6-tasks"></tbody>
+                    </table>
+                </div>
+                <p class="notice">
+                    Rehearse the moves in simulation before recording actual robot attempts.
+                    Only the physical log contributes to the reported criteria above.
+                </p>
+                <div class="subpanel m6-setup-notes">
+                    <h3>Before a physical run</h3>
+                    <ul>
+                        <li>Confirm the M4 encoder scales and the direction of each wheel.</li>
+                        <li>Use a suitable M6 firmware build and keep the motor-power cutoff within reach.</li>
+                        <li>Mark the starting point and heading; measure errors independently of the encoders.</li>
+                        <li>Save the measurements and an evidence reference for each real attempt.</li>
+                    </ul>
+                </div>
+                </div>
+            </section>
+
+            <section class="panel" id="hardware-moves" hidden>
+                <div class="bar">
+                    <h2>Live Basic Moves</h2>
+                    <span class="state-chip warning" id="live-mode-badge">Motion firmware not connected</span>
+                </div>
+                <p class="muted">Encoder-target movements, powered calibration and bounded wall alignment. These controls require Motion v4; the Basic Moves tab remains a simulation.</p>
+                <div class="notice">Commissioning only. Have the hardware owner verify wiring, wheel direction, sensors and the physical motor-power cutoff. Compile and review before uploading. Never rely on software STOP as the only cutoff.</div>
+                <div class="m6-workflow">
+                    <nav class="m6-work-tabs" role="group" aria-label="Live movement workspace">
+                        <button id="work-control" type="button" aria-pressed="true" aria-controls="m6-workspace-control">Move &amp; Monitor</button>
+                        <button id="work-guide" type="button" aria-pressed="false" aria-controls="m6-workspace-guide">Guided Tests</button>
+                        <button id="work-telemetry" type="button" aria-pressed="false" aria-controls="m6-workspace-telemetry">Telemetry &amp; Graphs</button>
+                    </nav>
+                    <div class="m6-work-status">
+                        <div><small>Next action</small><b id="work-next">Connect the matching Motion v4 firmware to commission a move.</b></div>
+                        <div><small>Guided test</small><b id="work-guide-state">No guide started</b></div>
+                    </div>
+                    <p class="muted m6-small" id="work-guide-note" hidden></p>
+                </div>
+                <div id="m6-workspace-control">
+                <div class="m6-live-grid">
+                    <div class="m6-hw-box">
+                        <div class="bar"><h3>Configure one movement</h3><button id="work-open-robot" type="button">Robot view ↓</button></div>
+                        <div class="fields">
+                            <label>Movement
+                                <select id="live-move">
+                                    <option value="F">Forward 180 mm</option>
+                                    <option value="C">Forward one maze cell (182 mm)</option>
+                                    <option value="L">Left 90°</option>
+                                    <option value="R">Right 90°</option>
+                                    <option value="U">Turn around 180°</option>
+                                    <option value="S">Powered ten-spin calibration</option>
+                                    <option value="A">Automatic wall alignment</option>
+                                </select>
+                            </label>
+                            <label>Command track (mm)<input id="live-track" type="number" min="60" max="110" step="0.01" value="82"></label>
+                            <label>Commissioning PWM (0–255)<input id="live-pwm" type="number" min="35" max="60" step="1" value="45"></label>
+                        </div>
+                        <div id="live-special-setup" class="m6-hw-box" hidden>
+                            <p id="live-special-note" class="muted"></p>
+                            <div id="live-align-config" hidden>
+                                <h3>Measured wall references (mm)</h3>
+                                <div class="fields">
+                                    <label>Front sensor offset from turn centre<input id="align-offset" type="number" min="0" max="80" step="1" placeholder="Measure"></label>
+                                    <label>Front reading at centred square pose<input id="align-front" type="number" min="1" max="160" step="1" placeholder="Measure"></label>
+                                    <label>Verified minimum safe sensor range<input id="align-minimum" type="number" min="15" max="60" step="1" placeholder="Measure"></label>
+                                    <label>Left centred reading (0 to omit)<input id="align-left" type="number" min="0" max="150" step="1" value="0"></label>
+                                    <label>Right centred reading (0 to omit)<input id="align-right" type="number" min="0" max="150" step="1" value="0"></label>
+                                </div>
+                                <p class="muted">Use measured references from the actual robot. Both side values must be measured or both zero (no lateral centring). There is no rear sensor. Check full swept and rear clearance independently.</p>
+                            </div>
+                            <label class="m6-live-confirm"><input id="live-special-confirm" type="checkbox" disabled><span id="live-special-check-text"></span></label>
+                        </div>
+                        <p id="live-plan-note" class="muted">82 mm is the initial configuration, not a calibrated result.</p>
+                        <table>
+                            <thead><tr><th>Encoder target</th><th class="cal-L">Left</th><th class="cal-R">Right</th></tr></thead>
+                            <tbody><tr><td>Signed raw ticks</td><td id="live-target-l">3536</td><td id="live-target-r">-3512</td></tr></tbody>
+                        </table>
+                        <label class="m6-live-confirm"><input id="live-confirm" type="checkbox" disabled>
+                            I confirm the team has reviewed the hardware, cleared the test area and has the independent motor-power cutoff ready.
+                        </label>
+                        <div class="actions">
+                            <button class="primary" id="live-arm" type="button" disabled>Arm selected move</button>
+                            <button class="primary" id="live-run" type="button" disabled>Execute armed move</button>
+                            <button class="danger" id="live-stop" type="button" disabled>STOP</button>
+                        </div>
+                        <p id="live-motion-message" role="status" aria-live="polite">Connect Motion v4 and wait for valid encoder telemetry.</p>
+                    </div>
+                    <div class="m6-hw-box">
+                        <h3>Live motion state</h3>
+                        <div class="m6-hw-sensor-grid">
+                            <div><small>Run ID</small><b id="live-id">—</b></div>
+                            <div><small>Driver state</small><b id="live-driver">—</b></div>
+                            <div><small>Left PWM</small><b class="cal-L" id="live-pwm-l">—</b></div>
+                            <div><small>Right PWM</small><b class="cal-R" id="live-pwm-r">—</b></div>
+                            <div><small>Left raw ticks</small><b id="live-count-l">—</b></div>
+                            <div><small>Right raw ticks</small><b id="live-count-r">—</b></div>
+                            <div><small>Front ToF</small><b id="live-front">—</b></div>
+                            <div><small>Board sample</small><b id="live-time">—</b></div>
+                        </div>
+                        <div class="m6-live-result">
+                            <div class="bar"><h3>Last hardware result</h3><span id="live-result-badge" class="state-chip">No run</span></div>
+                            <p id="live-result-message" class="muted">Only a terminal frame from the connected firmware is displayed here.</p>
+                            <table>
+                                <thead><tr><th>Final encoder estimate</th><th class="cal-L">Left</th><th class="cal-R">Right</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Raw tick change</td><td id="live-result-tick-l">—</td><td id="live-result-tick-r">—</td></tr>
+                                    <tr><td>Wheel travel (mm)</td><td id="live-result-mm-l">—</td><td id="live-result-mm-r">—</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="pairs"><div><span>Encoder distance</span><b id="live-result-distance">—</b></div><div><span>Encoder heading</span><b id="live-result-heading">—</b></div></div>
+                            <p class="muted">Not an independent distance or heading measurement. No automatic acceptance or physical record.</p>
+                            <div id="powered-result" class="m6-hw-box" hidden>
+                                <h3>Powered calibration capture</h3>
+                                <p id="powered-result-note" class="muted"></p>
+                                <label class="m6-live-confirm"><input id="powered-ten" type="checkbox" disabled> I independently observed exactly ten complete turns in the same direction, including settling.</label>
+                                <div class="actions"><button id="powered-copy" type="button" disabled>Copy captured counts to calculator</button></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="m6-run-visual subpanel" id="live-motion-view">
+                    <div class="bar"><h3>Robot motion view</h3><span id="live-vis-source" class="state-chip warning">No live pose</span></div>
+                    <div class="m6-stage-layout">
+                        <div>
+                            <div id="live-vis-host"></div>
+                            <div class="actions"><button id="live-vis-preview" type="button" disabled>Preview selected movement (offline)</button><button id="live-vis-reset" type="button" disabled>Clear preview</button><button id="diag-open" type="button">Telemetry &amp; graphs ↓</button></div>
+                            <p id="live-vis-note" class="muted m6-small">Connect Motion v4 and perform a commissioned movement to see samples.</p>
+                        </div>
+                        <div class="m6-viz-metrics">
+                            <div class="m6-viz-value"><small>Relative heading estimate</small><b id="live-vis-heading">—</b></div>
+                            <div class="m6-viz-value"><small>Position from pre-command sample</small><b id="live-vis-position">—</b></div>
+                            <div class="m6-viz-value"><small>Target heading (if fixed)</small><b id="live-vis-target">—</b></div>
+                            <div class="m6-viz-pair"><div><small>Left travel</small><b id="live-vis-left" class="cal-L">—</b></div><div><small>Right travel</small><b id="live-vis-right" class="cal-R">—</b></div></div>
+                            <div class="m6-viz-pair m6-viz-sensors"><div><small>Left ToF</small><b id="live-vis-range-l">—</b></div><div><small>Front ToF</small><b id="live-vis-range-f">—</b></div><div><small>Right ToF</small><b id="live-vis-range-r">—</b></div></div>
+                            <p class="muted m6-small">Relative encoder odometry uses the commanded track width. Valid live rays are schematic and capped for readability. No independent position or wall clearance is measured. Each move has its own origin.</p>
+                        </div>
+                    </div>
+                </div>
+                </div>
+                <div id="m6-workspace-guide" hidden>
+                <div class="m6-hw-box m6-guide">
+                    <div class="bar"><h3>Guided hardware tests</h3><span id="guide-badge" class="state-chip">No guide started</span></div>
+                    <p class="muted">Plan the sequence here. Begin only after single moves have been physically commissioned. Every step still requires a fresh safety confirmation, Arm and Execute in Move &amp; Monitor.</p>
+                    <div class="m6-guide-settings">
+                        <label>Test sequence
+                            <select id="guide-test">
+                                <option value="eight">Eight right turns</option>
+                                <option value="loop">2×2 loop · 182 mm cell pitch</option>
+                                <option value="dead">Dead-end turn</option>
+                            </select>
+                        </label>
+                        <div><small>Command sequence</small><b id="guide-sequence">R · R · R · R · R · R · R · R</b></div>
+                    </div>
+                    <p id="guide-instruction" class="muted"></p>
+                    <div class="m6-guide-plan">
+                        <div class="bar"><h4 id="guide-plan-title">Planned command sequence</h4><span id="guide-plan-source" class="muted m6-small">Plan only</span></div>
+                        <ol id="guide-plan-cards" class="m6-guide-cards" aria-label="Guided commands"></ol>
+                        <div class="m6-guide-measure"><h4>Independent measurement plan</h4><ol id="guide-measure-steps"></ol></div>
+                    </div>
+                    <label class="m6-live-confirm"><input id="guide-confirm" type="checkbox">
+                        Single movements have been commissioned on this robot, the test area is ready, and independent measurements and the motor-power cutoff are prepared.
+                    </label>
+                    <div class="actions">
+                        <button id="guide-begin" class="primary" type="button" disabled>Begin guided test &amp; open controls</button>
+                        <button id="guide-abort" type="button" disabled>Abort guide</button>
+                        <button id="guide-export" type="button" disabled>Export encoder diagnostic CSV</button>
+                        <button id="guide-record" type="button" disabled>Open physical observation form</button>
+                    </div>
+                    <div class="m6-guide-progress">
+                        <div class="bar"><b id="guide-step">0 / 8 steps</b><span id="guide-next" class="muted">Connect Motion v4 to begin</span></div>
+                        <progress id="guide-progress" value="0" max="8" aria-label="Encoder targets reached"></progress>
+                        <p id="guide-message" role="status">No commands are sent by Begin. Track and PWM are taken from the settings below.</p>
+                    </div>
+                </div>
+                <div class="m6-hw-box m6-guide-history">
+                    <div class="bar"><h3>Guided encoder diagnostics</h3><span class="state-chip warning">Not acceptance evidence</span></div>
+                    <p id="guide-history-caption" class="muted m6-small">No guide captured in this session.</p>
+                    <div class="m6-hw-sensor-grid m6-guide-metrics">
+                        <div><small>Encoder heading</small><b id="guide-heading">—</b></div>
+                        <div><small>Estimated distance from start</small><b id="guide-return">—</b></div>
+                    </div>
+                    <div class="m6-guide-table">
+                        <table>
+                            <thead><tr><th>Step</th><th>Move</th><th>Run ID</th><th class="cal-L">Left Δ ticks</th><th class="cal-R">Right Δ ticks</th><th>Terminal reason</th><th>Encoder heading</th></tr></thead>
+                            <tbody id="guide-rows"><tr><td colspan="7" class="muted">No guided runs recorded.</td></tr></tbody>
+                        </table>
+                    </div>
+                    <p class="muted">Session-only diagnostic data; export before starting another guide or reloading. Encoder odometry cannot measure physical slip or wall contact. Enter independent observations in the physical log.</p>
+                </div>
+                </div>
+                <div id="m6-workspace-telemetry" hidden>
+                <section class="subpanel m6-diag" id="telemetry-diagnostics" aria-labelledby="diag-title">
+                    <div class="bar"><h3 id="diag-title">Telemetry &amp; diagnostics</h3><span id="diag-source-badge" class="state-chip warning">No current samples</span></div>
+                    <div class="m6-diag-toolbar">
+                        <div class="seg" role="group" aria-label="Diagnostic data source">
+                            <button type="button" id="diag-source-recent" aria-pressed="true" class="active">Recent live data</button>
+                            <button type="button" id="diag-source-run" aria-pressed="false">Last movement trace</button>
+                            <button type="button" id="diag-source-opened" aria-pressed="false" disabled>Opened trace</button>
+                            <button type="button" id="diag-source-example" aria-pressed="false">Offline example</button>
+                        </div>
+                        <span class="muted" id="diag-board-state">Disconnected</span>
+                    </div>
+                    <p class="muted m6-small" id="diag-source-note">Connect the ESP32, or choose an offline example.</p>
+                    <div class="m6-diag-kpis">
+                        <div><small>Samples shown</small><b id="diag-samples">0</b></div>
+                        <div><small>Median sample rate</small><b id="diag-rate">—</b></div>
+                        <div><small>Sampling gaps</small><b id="diag-gaps">0</b></div>
+                        <div><small>Encoder faults / discontinuities</small><b id="diag-faults">0 / 0</b></div>
+                    </div>
+                    <div class="m6-diag-toolbar">
+                        <div class="seg" role="group" aria-label="Diagnostic chart group">
+                            <button type="button" id="diag-group-wheels" aria-pressed="true" class="active">Wheel motion</button>
+                            <button type="button" id="diag-group-steering" aria-pressed="false">Heading &amp; PWM</button>
+                            <button type="button" id="diag-group-sensors" aria-pressed="false">ToF &amp; battery ADC</button>
+                        </div>
+                        <label class="m6-diag-window">Live window <select id="diag-window"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label>
+                    </div>
+                    <div class="m6-diag-charts">
+                        <div class="m6-diag-chart"><h4 id="diag-chart-title-0">Wheel travel (mm)</h4><div class="m6-diag-legend" id="diag-chart-legend-0"></div><canvas id="diag-chart-0" width="640" height="265" role="img" aria-label="Wheel travel over time"></canvas></div>
+                        <div class="m6-diag-chart"><h4 id="diag-chart-title-1">Wheel velocity (mm/s)</h4><div class="m6-diag-legend" id="diag-chart-legend-1"></div><canvas id="diag-chart-1" width="640" height="265" role="img" aria-label="Wheel velocity over time"></canvas></div>
+                    </div>
+                    <div class="m6-diag-inspector">
+                        <div class="bar"><h4>Inspect a sample</h4><label class="m6-diag-follow"><input id="diag-follow" type="checkbox" checked> Follow latest sample</label></div>
+                        <label class="m6-diag-cursor"><span id="diag-inspect-time">—</span><input id="diag-cursor" type="range" min="0" max="0" value="0" step="1" disabled aria-label="Inspect diagnostic sample"></label>
+                        <p class="muted m6-small" id="diag-inspect-quality">No sample</p>
+                        <div class="m6-diag-readouts">
+                            <table><thead><tr><th>Wheel reading</th><th class="cal-L">Left</th><th class="cal-R">Right</th></tr></thead><tbody>
+                                <tr><th>Raw ticks</th><td id="diag-tick-l">—</td><td id="diag-tick-r">—</td></tr>
+                                <tr><th>Travel (mm)</th><td id="diag-travel-l">—</td><td id="diag-travel-r">—</td></tr>
+                                <tr><th>Velocity (mm/s)</th><td id="diag-vel-l">—</td><td id="diag-vel-r">—</td></tr>
+                                <tr><th>Signed PWM</th><td id="diag-pwm-l">—</td><td id="diag-pwm-r">—</td></tr>
+                            </tbody></table>
+                            <div class="m6-diag-other"><h4>Sensor and heading readings</h4>
+                                <div class="m6-diag-ranges"><div><small>Left ToF (mm)</small><b id="diag-tof-l" class="cal-L">—</b></div><div><small>Front ToF (mm)</small><b id="diag-tof-f">—</b></div><div><small>Right ToF (mm)</small><b id="diag-tof-r" class="cal-R">—</b></div></div>
+                                <div class="m6-diag-ranges"><div><small>Heading estimate (°)</small><b id="diag-heading">—</b></div><div><small>Battery ADC / 4095</small><b id="diag-adc">—</b></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="actions"><button type="button" id="diag-export" disabled>Export telemetry CSV</button><button type="button" id="diag-save-trace" disabled>Save last trace JSON</button><button type="button" id="diag-back">Back to movement settings ↑</button></div>
+                    <div class="subpanel m6-diag-archive">
+                        <div class="bar"><h3>Reopen &amp; compare motion diagnostics</h3><span class="state-chip">File review</span></div>
+                        <p class="muted m6-small">Open two saved Motion v4 diagnostic files to review their graphs and board-reported outcomes. Files are not authenticated, live readings, or acceptance evidence.</p>
+                        <div class="m6-archive-slots">
+                            <div><h4>Trace A</h4><p id="diag-archive-label-a" class="muted">No file opened</p><div class="actions"><button id="diag-open-a" type="button">Open JSON</button><button id="diag-view-a" type="button" disabled>Inspect graphs</button><button id="diag-clear-a" type="button" disabled>Clear</button></div><input id="diag-file-a" type="file" accept=".json,application/json" hidden></div>
+                            <div><h4>Trace B</h4><p id="diag-archive-label-b" class="muted">No file opened</p><div class="actions"><button id="diag-open-b" type="button">Open JSON</button><button id="diag-view-b" type="button" disabled>Inspect graphs</button><button id="diag-clear-b" type="button" disabled>Clear</button></div><input id="diag-file-b" type="file" accept=".json,application/json" hidden></div>
+                        </div>
+                        <p id="diag-archive-message" role="status" class="muted m6-small"></p>
+                        <p id="diag-compare-note" class="muted">Open both files to compare their diagnostic measurements and settings.</p>
+                        <div id="diag-compare-table" class="tablewrap" hidden><table><thead><tr><th>Diagnostic</th><th>Trace A</th><th>Trace B</th></tr></thead><tbody id="diag-compare-body"></tbody></table></div>
+                    </div>
+                    <p class="muted m6-small">Session-only diagnostic readings. The cursor and chart controls do not send motor commands. Gaps and missing sensor ranges break chart lines. Battery ADC is not calibrated voltage. No diagnostic graph or export establishes physical acceptance.</p>
+                </section>
+                </div>
+            </section>
+
+            <section class="panel" id="wall-alignment" hidden>
+                <div class="bar"><h2>Wall Alignment &amp; Re-centering</h2><span class="state-chip warning">Geometry illustration only</span></div>
+                <p class="muted">Explore how the axial front ToF sensor can find the normal to a planar wall by measuring at three headings. This idealized lesson does not command the robot, validate the firmware or model side re-centering.</p>
+                <div class="m6-align-controls">
+                    <label>Starting angle error <b id="align-demo-angle-value">8°</b><input id="align-demo-angle" type="range" min="-12" max="12" step="1" value="8"></label>
+                    <label>Starting gap offset <b id="align-demo-gap-value">10 mm</b><input id="align-demo-gap" type="range" min="-15" max="15" step="1" value="10"></label>
+                </div>
+                <div class="m6-rehearsal-playback">
+                    <div class="bar"><b id="align-stage-label">Initial sample</b><span class="state-chip warning">Ideal planar geometry</span></div>
+                    <input id="align-demo-seek" type="range" min="0" max="4" step=".01" value="0" aria-label="Alignment illustration stages">
+                    <div id="align-demo-stages" class="m6-sequence m6-align-stages">
+                        <span>Initial sample</span><span>+20° scan</span><span>−20° scan</span><span>Square</span><span>Restore gap</span>
+                    </div>
+                    <div class="actions"><button id="align-demo-play" type="button" class="primary">Play illustration</button><button id="align-demo-next" type="button">Next stage</button><button id="align-demo-reset" type="button">Reset</button></div>
+                </div>
+                <div class="m6-stage-layout m6-align-view">
+                    <div><canvas id="alignment-map" width="760" height="420" role="img" aria-label="Planar wall, initial pose, front-sensor ray, and current geometric alignment pose"></canvas><p class="muted m6-small">Solid robot: illustrated current pose · Ghost: start pose · Green: wall normal · Cyan: ideal front range. Robot icon is not to scale.</p></div>
+                    <div class="m6-viz-metrics">
+                        <div class="m6-viz-value"><small>Model heading error</small><b id="align-demo-heading">—</b></div>
+                        <div class="m6-viz-value"><small>Model front range</small><b id="align-demo-range">—</b></div>
+                        <table><thead><tr><th>Ideal samples</th><th>Range</th></tr></thead><tbody><tr><td>Start</td><td id="align-sample-0">—</td></tr><tr><td>+20°</td><td id="align-sample-1">—</td></tr><tr><td>−20°</td><td id="align-sample-2">—</td></tr></tbody></table>
+                        <div class="m6-viz-value"><small>Fitted heading correction</small><b id="align-fitted-angle">—</b></div>
+                        <div class="m6-viz-pair"><div><small>Fitted normal range</small><b id="align-fitted-gap">—</b></div><div><small>Illustrative target range</small><b id="align-final-gap">—</b></div></div>
+                    </div>
+                </div>
+                <div class="subpanel m6-align-explain">
+                    <h3>From scan to correction</h3>
+                    <p>For an ideal axial front sensor, <code>1 / (range + offset) = A cos θ + B sin θ</code>, where θ is the relative scan angle. The two scan samples solve A and B; <code>atan2(B, A)</code> gives the fitted correction. Restoring the front gap then translates the square robot along the wall normal.</p>
+                    <p class="muted">The model uses illustrative dimensions (45 mm sensor offset, 95 mm target centre gap). These are not actual calibration references. Motion v4 additionally validates measured sensor ranges, fit residuals and limited corrections; it requires physical setup, measured references and independent clearance checks. There is no rear sensor.</p>
+                    <div class="actions"><button id="open-live-alignment" type="button">Configure live alignment</button><button id="alignment-record" type="button">Record physical observation</button></div>
+                </div>
+            </section>
+
+            <section class="panel" id="calibration">
+
+                <div class="bar">
+                    <h2>Track Width Calibration</h2>
+                    <span class="state-chip">Ten-spin test</span>
+                </div>
+
+                <p class="muted">
+                    Record the change in each raw encoder
+                    count for the independently measured ten-turn experiment.
+                    Use the M4 wheel calibration to calculate
+                    the effective track width.
+                </p>
+
+                <div class="m6-calibration-grid">
+                    <div class="m6-cal-visual">
+                        <div class="bar">
+                            <h3>In-place rotation</h3>
+                            <span id="cal-mode" class="state-chip">Geometry diagram</span>
+                        </div>
+                        <div id="cal-viz-host"><canvas id="cal-diagram" width="650" height="390" role="img"
+                            aria-label="Top-view schematic of WALL.E with two opposite wheel directions, a rotation centre and a track-width dimension."></canvas></div>
+                        <div class="m6-cal-legend">
+                            <span><i class="cal-left"></i> Left wheel</span>
+                            <span><i class="cal-right"></i> Right wheel</span>
+                            <span><i class="cal-centre"></i> Rotation centre</span>
+                        </div>
+                        <div class="actions"><button id="cal-demo-top" type="button" class="primary">Play ten-spin illustration</button></div>
+                        <div class="m6-cal-progress">
+                            <div class="bar"><span id="cal-progress-label">Ten-spin illustration</span><b id="cal-spins">0 / 10</b></div>
+                            <progress id="cal-progress" max="10" value="0" aria-label="Illustrated full rotations"></progress>
+                            <div class="pairs">
+                                <div><span>Left raw ticks</span><b id="cal-live-left" class="cal-L">—</b></div>
+                                <div><span>Right raw ticks</span><b id="cal-live-right" class="cal-R">—</b></div>
+                            </div>
+                            <p class="muted m6-small" id="cal-progress-note">The example animates synthetic counts. No live telemetry.</p>
+                        </div>
+                    </div>
+                    <div class="m6-cal-guide">
+                        <h3>From encoder counts to track width</h3>
+                        <div class="m6-cal-equation">
+                            <span>Effective track width</span>
+                            <strong><span class="m6-fraction"><span>|s<sub>R</sub> − s<sub>L</sub>|</span><span>|θ|</span></span></strong>
+                            <small>Wheel travel in mm; θ = 20π for exact ten turns, or use independently measured angular travel.</small>
+                        </div>
+                        <div class="m6-cal-equations">
+                            <div><span class="cal-L">Left travel</span><code>s<sub>L</sub> = Δticks<sub>L</sub> / k<sub>L</sub></code></div>
+                            <div><span class="cal-R">Right travel</span><code>s<sub>R</sub> = −Δticks<sub>R</sub> / k<sub>R</sub></code></div>
+                            <div><span>90° wheel travel</span><code>|s| = πb / 4</code></div>
+                        </div>
+                        <div class="pairs">
+                            <div><span>Initial track</span><b>82.00 mm</b></div>
+                            <div><span>Illustrated width</span><b id="cal-visual-width">82.00 mm</b></div>
+                            <div><span>Left 90° magnitude</span><b id="cal-quarter-l">64.40 mm</b></div>
+                            <div><span>Right 90° magnitude</span><b id="cal-quarter-r">64.40 mm</b></div>
+                        </div>
+                        <p class="muted m6-small">Effective track width can differ from the ruler measurement due to wheel contact, slip and surface conditions. The schematic is not to scale.</p>
+                    </div>
+                </div>
+                <div class="actions"><button id="open-powered-calibration" type="button">Open powered ten-spin calibration</button></div>
+                <div class="subpanel m6-live-calibration">
+                    <div class="bar">
+                        <h3>Live manual spin capture</h3>
+                        <span id="live-cal-badge" class="state-chip">No ESP32 connection</span>
+                    </div>
+                    <p class="muted">Capture signed encoder changes during independently counted, manually rotated spins. This panel sends no motor commands; a manual-spin estimate is not proof of powered turning accuracy.</p>
+                    <div class="m6-stage-layout m6-manual-visual">
+                        <div id="manual-viz-host"></div>
+                        <div class="m6-viz-metrics">
+                            <div class="m6-viz-value"><small>Manual capture status</small><b id="manual-viz-status">No manual rotation capture</b></div>
+                            <div class="m6-viz-value"><small>Heading estimate (nominal 82 mm)</small><b id="manual-viz-heading">—</b></div>
+                            <div class="m6-viz-pair"><div><small>Left travel</small><b id="manual-viz-left" class="cal-L">—</b></div><div><small>Right travel</small><b id="manual-viz-right" class="cal-R">—</b></div></div>
+                            <p class="muted m6-small">The nominal-width drawing follows signed encoder deltas, not the operator's turn count. The true effective width is the quantity being measured. Only independently marked rotations count toward the ten-spin capture.</p>
+                        </div>
+                    </div>
+                    <div class="m6-live-cal-grid">
+                        <div class="m6-hw-box">
+                            <h4>Operator checklist</h4>
+                            <p class="muted" id="live-cal-connection">Disconnected</p>
+                            <ol class="m6-live-cal-steps">
+                                <li>Keep the ESP32 powered, isolate motor power using the independent cutoff, and mark the starting heading.</li>
+                                <li>Start capture, rotate the robot by hand in one direction, and mark each independently observed full turn.</li>
+                                <li>Stop at the start heading after ten turns; verify and finish after encoder counts settle.</li>
+                            </ol>
+                            <label class="m6-live-confirm">
+                                <input type="checkbox" id="live-cal-isolated" disabled>
+                                Motor power is physically isolated and the team checked the encoders.
+                            </label>
+                            <div class="actions">
+                                <button class="primary" id="live-cal-start" type="button" disabled>Start capture</button>
+                                <button id="live-cal-mark" type="button" disabled>Mark full rotation</button>
+                                <button id="live-cal-undo" type="button" disabled>Undo mark</button>
+                            </div>
+                            <div class="m6-live-cal-progress">
+                                <div class="bar"><span>Independently marked rotations</span><b id="live-cal-marks">0 / 10</b></div>
+                                <progress id="live-cal-progress" min="0" max="10" value="0" aria-label="Manually marked full rotations"></progress>
+                            </div>
+                            <label class="m6-live-confirm">
+                                <input type="checkbox" id="live-cal-ten" disabled>
+                                I independently verified ten complete rotations in the same direction.
+                            </label>
+                            <div class="actions">
+                                <button class="primary" id="live-cal-finish" type="button" disabled>Finish capture</button>
+                                <button id="live-cal-clear" type="button" disabled>Clear capture</button>
+                            </div>
+                        </div>
+                        <div class="m6-hw-box">
+                            <h4>Captured encoder readings</h4>
+                            <table>
+                                <thead><tr><th>Signed raw ticks</th><th class="cal-L">Left</th><th class="cal-R">Right</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Start</td><td id="live-cal-start-l">—</td><td id="live-cal-start-r">—</td></tr>
+                                    <tr><td>Latest sample</td><td id="live-cal-now-l">—</td><td id="live-cal-now-r">—</td></tr>
+                                    <tr><td>Accumulated change</td><td id="live-cal-delta-l">—</td><td id="live-cal-delta-r">—</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="pairs m6-live-cal-values">
+                                <div><span>Capture elapsed</span><b id="live-cal-duration">—</b></div>
+                                <div><span>Manual-spin width estimate</span><b class="cal-L" id="live-cal-width">—</b></div>
+                            </div>
+                            <p class="muted">The capture uses the M4 scales entered below at the start of the capture. It is not saved as physical acceptance evidence automatically.</p>
+                            <div class="actions">
+                                <button id="live-cal-copy" type="button" disabled>Copy counts to calculator</button>
+                                <button id="live-cal-export" type="button" disabled>Export live capture CSV</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="muted" id="live-cal-message" role="status" aria-live="polite">Connect ESP32 to capture actual encoder data.</p>
+                </div>
+
+                <div class="subpanel">
+                    <h3>Calculate from physical measurements</h3>
+                    <p class="muted m6-small">Count the physical rotations independently and use signed final-minus-initial encoder counts.</p>
+                </div>
+                <form id="calibration-form">
+
+                    <div class="fields">
+
+                        <label>
+                            Left ticks/mm
+                            <input id="scale-left"
+                                   type="number"
+                                   min="0.0001"
+                                   step="any"
+                                   value="19.6422"
+                                   required>
+                        </label>
+
+                        <label>
+                            Right ticks/mm
+                            <input id="scale-right"
+                                   type="number"
+                                   min="0.0001"
+                                   step="any"
+                                   value="19.5134"
+                                   required>
+                        </label>
+
+                        <label>
+                            Left raw count change (ticks)
+                            <input id="ticks-left"
+                                   type="number"
+                                   step="1"
+                                   required>
+                        </label>
+
+                        <label>
+                            Right raw count change (ticks)
+                            <input id="ticks-right"
+                                   type="number"
+                                   step="1"
+                                   required>
+                        </label>
+
+                        <label>Measured geometric track width (mm, optional)
+                            <input id="cal-ruler-width" type="number" min="0.0001" step="any" placeholder="Ruler measurement">
+                        </label>
+                        <label>Measured angle deviation from 3600° (optional)
+                            <input id="cal-angle-error" type="number" min="-180" max="180" step="any" placeholder="0 for exact ten turns">
+                        </label>
+                    </div>
+                    <p class="muted m6-small">Measure total angle independently: positive deviation means extra rotation in the direction of the spin; negative means short of the ten-turn target. Leave blank only for verified exact ten turns. Do not use an encoder-based angle to correct the same encoder counts.</p>
+                    <label>
+                        <input id="spin-confirm"
+                               type="checkbox"
+                               required>
+                        I independently measured the ten-turn experiment and any deviation from 3600°.
+                    </label>
+
+                    <div class="actions">
+
+                        <button class="primary" type="submit">
+                            Calculate Track Width
+                        </button>
+
+                        <button type="reset">
+                            Reset
+                        </button>
+
+                        <button id="demo-calibration" type="button">
+                            Try synthetic example
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <p id="calibration-message"
+                   role="status"
+                   aria-live="polite"
+                   class="muted">
+                    Waiting for measurements.
+                </p>
+
+                <div class="subpanel" id="calibration-result" hidden>
+
+                    <div class="travel">
+
+                        <div>
+                            Left travel
+                            <b id="left-distance">—</b>
+                        </div>
+
+                        <div>
+                            Right travel
+                            <b id="right-distance">—</b>
+                        </div>
+
+                        <div class="key">
+                            Effective track width
+                            <b id="track-result">—</b>
+                        </div>
+
+                        <div>
+                            Difference from 82 mm
+                            <b id="track-difference">—</b>
+                        </div>
+
+                    </div>
+
+                    <div class="travel">
+                        <div>Angle used in calculation<b id="cal-angle-result">—</b></div>
+                        <div>Geometric ruler width<b id="cal-ruler-result">—</b></div>
+                        <div>Effective minus geometric width<b id="cal-ruler-difference">—</b></div>
+                    </div>
+                    <p class="muted" id="cal-result-note">
+                        Review the physical experiment before applying this value to the robot.
+                    </p>
+                    <div class="actions" id="cal-record-actions" hidden>
+                        <button id="cal-record-draft" type="button">Copy measured counts to physical log</button>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+        <aside class="panel readings m6-readings" id="readings" aria-label="All lab readings">
+            <div class="bar">
+                <h2>All readings</h2>
+                <span class="state-chip warning" id="m6-reading-source">No model data</span>
+            </div>
+            <section>
+                <h3>Wheel readings <small>last model command</small></h3>
+                <table>
+                    <thead><tr><th>Wheels</th><th>Left</th><th>Right</th></tr></thead>
+                    <tbody>
+                        <tr><th>Travel <span class="unit">mm</span></th><td class="L" id="read-left-mm">—</td><td class="R" id="read-right-mm">—</td></tr>
+                        <tr><th>Raw encoder ticks</th><td class="L" id="read-left-ticks">—</td><td class="R" id="read-right-ticks">—</td></tr>
+                    </tbody>
+                </table>
+            </section>
+            <section>
+                <h3>Position <small>simulated pose</small></h3>
+                <div class="pairs">
+                    <div><span>Forward X</span><b id="read-x">—</b></div>
+                    <div><span>Left Y</span><b id="read-y">—</b></div>
+                    <div><span>Target</span><b id="read-target">—</b></div>
+                    <div><span>Heading</span><b id="read-heading">—</b></div>
+                    <div><span>Heading error</span><b id="read-error">—</b></div>
+                    <div><span>Track used</span><b id="read-effective">—</b></div>
+                </div>
+                <p class="muted m6-small">Latest Basic Moves model only; not live telemetry.</p>
+            </section>
+            <section>
+                <h3>Robot numbers <small>M4 / initial configuration</small></h3>
+                <table>
+                    <thead><tr><th></th><th>Left</th><th>Right</th></tr></thead>
+                    <tbody>
+                        <tr><th>Ticks/mm</th><td class="L">19.6422</td><td class="R">19.5134</td></tr>
+                        <tr><th>Forward sign</th><td class="L">+1</td><td class="R">−1</td></tr>
+                    </tbody>
+                </table>
+                <div class="pairs">
+                    <div><span>Initial track</span><b>82 mm</b></div>
+                    <div><span>Spin test</span><b>10 turns</b></div>
+                    <div><span>Saved width</span><b id="setup-side-track">—</b></div>
+                </div>
+                <p class="muted m6-small">Effective track width must be measured during M6.</p>
+            </section>
+            <section id="acceptance-readings">
+                <div class="bar">
+                    <h3>Physical acceptance</h3>
+                </div>
+                <div class="acceptance-item">
+                    <div><b>Eight right turns</b><small>Final heading error ≤5°</small></div>
+                    <span class="state-chip">Not tested</span>
+                </div>
+                <div class="acceptance-item">
+                    <div><b>2 × 2 loop</b><small>Return error ≤20 mm</small></div>
+                    <span class="state-chip">Not tested</span>
+                </div>
+                <div class="acceptance-item">
+                    <div><b>Dead-end turn</b><small>180° without wall contact</small></div>
+                    <span class="state-chip">Not tested</span>
+                </div>
+                <p class="muted m6-small">Latest manually reported attempts; evidence is not independently verified.</p>
+            </section>
+        </aside>
+    </div>
+</main>
+</body>
+</html>
