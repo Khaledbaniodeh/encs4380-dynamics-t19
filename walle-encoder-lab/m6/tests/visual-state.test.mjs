@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {emptyView,previewMove,LiveMoveTrace,manualSpinView,calibrationVisual,rehearsalVisual,alignmentLesson,sampleAlignment,WALL_REFERENCE} from '../visual-state.mjs?v=1';
+import {emptyView,previewMove,LiveMoveTrace,manualSpinView,calibrationVisual,rehearsalVisual,alignmentLesson,sampleAlignment,WALL_REFERENCE} from '../visual-state.mjs?v=2';
 import {motionPlan} from '../motion-transport.mjs';
-import {rehearse,sampleRehearsal} from '../acceptance.mjs?v=6';
+import {rehearse,sampleRehearsal} from '../acceptance.mjs?v=7';
 const near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<=tol,`${a} != ${b}`);
 const frame=(ms,left=0,right=0,patch={})=>({ms,left,right,encoderOK:true,id:0,active:false,phase:0,pwmL:0,pwmR:0,ranges:[100,110,120],...patch});
 const driving={id:1,active:true,phase:1,pwmL:45,pwmR:45};

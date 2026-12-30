@@ -99,7 +99,7 @@ function mount() {
                     <input id="move-track"
                            type="number"
                            min="40" max="160"
-                           step="0.1" value="82" required>
+                           step="0.01" value="82" required>
                 </label>
 
                 <label>
@@ -107,7 +107,7 @@ function mount() {
                     <input id="effective-track"
                            type="number"
                            min="40" max="160"
-                           step="0.1" value="82" required>
+                           step="0.01" value="82" required>
                 </label>
 
             </div>
@@ -574,9 +574,14 @@ function mount() {
         }
 
         if (!tracks.every(el => el.checkValidity())) {
-            tracks.find(
-                el => !el.checkValidity()
-            ).reportValidity();
+            const bad = tracks.find(el => !el.checkValidity());
+
+            $('move-message').textContent =
+                'Nothing moved: the ' +
+                (bad === tracks[0] ? 'command' : 'simulated effective') +
+                ' track width must be from ' + bad.min + ' to ' +
+                bad.max + ' mm, with at most two decimals.';
+            bad.reportValidity();
 
             return;
         }

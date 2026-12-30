@@ -370,6 +370,12 @@ export function normalizeRecords(records){
 export function readPhysicalRecords(storage=localStorage){
     return normalizeRecords(JSON.parse(storage.getItem(KEY)||'[]'));
 }
+// For an attempt saved by mistake. Every other record is kept as it is.
+export function withoutRecord(records,id){
+    const current=normalizeRecords(records),rest=current.filter(r=>r.id!==id);
+    if(rest.length===current.length)throw new Error('This attempt is no longer in the log.');
+    return rest;
+}
 export function physicalSummary(records){
     const latest=kind=>records.filter(r=>r.test===kind).at(-1);
     const criteria=['eight','loop','dead'];
@@ -537,6 +543,9 @@ function mount(){
             summary.textContent='View details';details.append(summary);
             const raw=document.createElement('p');raw.textContent=rawSummary(r)||'No readings';details.append(raw);
             if(r.notes){const note=document.createElement('p');note.textContent=r.notes;details.append(note);}
+            const remove=document.createElement('button');
+            remove.type='button';remove.textContent='Remove this attempt';remove.dataset.remove=r.id;
+            remove.addEventListener('click',()=>removeAttempt(r));details.append(remove);
             tr.insertCell().append(details);
         }
     }
@@ -544,6 +553,16 @@ function mount(){
         const normalized=normalizeRecords(next);
         localStorage.setItem(KEY,JSON.stringify(normalized));
         records=normalized;render();document.dispatchEvent(new Event('m6:physical-change'));
+    }
+    function removeAttempt(r){
+        const name=LABELS[r.test]+', '+new Date(r.recordedAt).toLocaleString()+', '+r.measurement;
+        if(!window.confirm('Remove this attempt from the log?\n\n'+name+'\n\nThis cannot be undone. Export a JSON backup first if you may need it.'))return;
+        try{
+            // Re-read before writing, as when saving: another tab may have added records.
+            persist(withoutRecord(readPhysicalRecords(),r.id));
+            notify('Attempt removed: '+name+'. The report uses the remaining attempts.');
+            $('physical-filter').focus({preventScroll:true});
+        }catch(error){load();render();notify('Not removed: '+error.message,'error');}
     }
     test.addEventListener('change',()=>{fields();$('physical-confirm').checked=false;});
     completed.addEventListener('change',()=>{updateRequired();setPreview();});

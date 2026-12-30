@@ -1,7 +1,7 @@
 // Robot setup is read-only except for an explicit copy of a recorded track
 // width into the existing command field. No serial writes or acceptance writes.
-import { readPhysicalRecords, normalizeRecords } from './physical.mjs?v=3';
-import { motionPlan } from './motion-transport.mjs?v=3';
+import { readPhysicalRecords, normalizeRecords } from './physical.mjs?v=4';
+import { motionPlan } from './motion-transport.mjs?v=4';
 export const PROFILE_KEY='walle-m6-calibration-profile-v1';
 export const FIRMWARE_SCALES=[19.6422,19.5134];
 

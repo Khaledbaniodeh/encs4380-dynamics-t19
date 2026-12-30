@@ -1,7 +1,7 @@
 import {
     advancePose,
     simulateMove
-} from './moves.mjs?v=5';
+} from './moves.mjs?v=6';
 import { drawRehearsal } from './rehearsal-view.mjs?v=1';
 
 const DEG = 180 / Math.PI;

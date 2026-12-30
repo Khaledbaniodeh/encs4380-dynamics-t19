@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalizeRecords, backupJson, mergePhysicalBackup, physicalSummary, recordsCsv, rawSummary, readPhysicalRecords } from '../physical.mjs';
+import { normalizeRecords, backupJson, mergePhysicalBackup, physicalSummary, recordsCsv, rawSummary, readPhysicalRecords, withoutRecord } from '../physical.mjs';
 
 // Test fixtures exist only inside this Node test; no physical browser record is created.
 const record=(id,test,data,overrides={})=>({id,recordedAt:'2026-01-01T00:00:00.000Z',test,source:'manual-physical',
@@ -64,4 +64,17 @@ test('Calibration log persists independently measured angle and ruler width whil
     assert.throws(()=>normalizeRecords([record('bad','calibration',{...data,angleError:181})]));
     const legacy=normalizeRecords([record('legacy','calibration',{...data,angleError:undefined,rulerWidth:undefined})])[0];
     assert.equal(legacy.actualAngleDeg,3600);assert.equal(legacy.rulerDifference,null);
+});
+
+test('Removing one attempt leaves the others as they were, and an earlier attempt counts again',()=>{
+    const good=record('good','eight',{turns:8,headingError:2});
+    const wrong=record('wrong','eight',{turns:8,headingError:80},{recordedAt:'2026-01-02T00:00:00.000Z'});
+    const loop=record('loop','loop',{dx:3,dy:4});
+    const before=normalizeRecords([good,wrong,loop]);
+    assert.equal(physicalSummary(before).latest('eight').id,'wrong');
+    const after=withoutRecord(before,'wrong');
+    assert.deepEqual(after,normalizeRecords([good,loop]));
+    assert.equal(physicalSummary(after).latest('eight').id,'good');
+    assert.equal(before.length,3,'the given list is not changed');
+    assert.throws(()=>withoutRecord(after,'wrong'),/no longer/i);
 });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TelemetryHistory,diagnosticStats,diagnosticCSV,exampleRows,validSample} from '../telemetry-state.mjs?v=2';
 import {CHARTS,chartSegments,chartDomain} from '../telemetry-chart.mjs?v=2';
-import {motionPlan} from '../motion-transport.mjs?v=3';
+import {motionPlan} from '../motion-transport.mjs?v=4';
 const frame=(ms,left=0,right=0,patch={})=>({ms,left,right,encoderOK:true,ranges:[100,110,120],adc:2048,id:0,active:false,armed:false,phase:0,pwmL:0,pwmR:0,...patch});
 const active=id=>({id,active:true,phase:1,pwmL:45,pwmR:-45});
 const state=(action='idle',runId=0,plan=null)=>({action,runId,plan});

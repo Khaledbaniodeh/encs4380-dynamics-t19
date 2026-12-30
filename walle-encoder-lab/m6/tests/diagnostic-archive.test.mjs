@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TelemetryHistory,exampleRows,diagnosticCSV} from '../telemetry-state.mjs?v=2';
-import {motionPlan} from '../motion-transport.mjs?v=3';
-import {createDiagnosticFile,openDiagnosticFile,compareDiagnostics} from '../diagnostic-archive.mjs?v=1';
+import {motionPlan} from '../motion-transport.mjs?v=4';
+import {createDiagnosticFile,openDiagnosticFile,compareDiagnostics} from '../diagnostic-archive.mjs?v=2';
 const frame=(ms,left=0,right=0,extra={})=>({ms,left,right,encoderOK:true,ranges:[100,110,-1],adc:2048,id:0,active:false,armed:false,phase:0,pwmL:0,pwmR:0,...extra});
 function run(move='R',track=82,pwm=45,id=1){
     const h=new TelemetryHistory(),p=motionPlan(move,track,pwm);

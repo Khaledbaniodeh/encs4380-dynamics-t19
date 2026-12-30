@@ -1,7 +1,7 @@
 import { M6Serial } from './transport.mjs?v=1';
-import { M6MotionSerial, motionPlan, encoderResult } from './motion-transport.mjs?v=3';
+import { M6MotionSerial, motionPlan, encoderResult } from './motion-transport.mjs?v=4';
 import { mountLiveCalibration } from './live-calibration.mjs?v=5';
-import { GUIDES, GuidedTest } from './guided-tests.mjs?v=3';
+import { GUIDES, GuidedTest } from './guided-tests.mjs?v=4';
 
 const $=id=>document.getElementById(id);
 const output=(id,value)=>{$(id).textContent=value;};
@@ -184,12 +184,15 @@ function mount(){
                 abortGuide('Unexpected guide step');void client?.stop();
             }
         }
-        if(status.action==='stopping')abortGuide('STOP or arm/run interruption requested.');
+        if(status.action==='stopping'){
+            if(status.refused)guide.withdraw();
+            else abortGuide('STOP or arm/run interruption requested.');
+        }
         if(guide.active&&previous&&previous!=='idle'&&status.action==='idle'&&guide.pending)
             abortGuide('No matched terminal result.',true);
         const messages={
             offline:'Connect Motion v4 and wait for valid encoder telemetry.',
-            idle:status.canArm?'Select the movement and confirm the hardware safety checklist.':
+            idle:status.refused?status.why:status.canArm?'Select the movement and confirm the hardware safety checklist.':
                 status.ready?'Waiting for valid, idle telemetry.':'Motion firmware not ready. Check initialization.',
             arming:'Requesting one-shot arm. No drive command has been sent.',
             armed:status.canStart?'Armed. Execute the selected move before the arm expires.':'Waiting for armed telemetry.',

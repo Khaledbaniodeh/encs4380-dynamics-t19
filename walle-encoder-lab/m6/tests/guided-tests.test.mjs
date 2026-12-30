@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GUIDES, GuidedTest } from '../guided-tests.mjs?v=3';
+import { GUIDES, GuidedTest } from '../guided-tests.mjs?v=4';
 
 const terminal=(g,id,extra={})=>{
     const plan=g.pending.plan;
@@ -81,4 +81,13 @@ test('aborted before any move exports an explicit incomplete diagnostic, not fab
 test('guide module contains no motor command writer or physical storage integration',()=>{
     const src=readFileSync(new URL('../guided-tests.mjs',import.meta.url),'utf8');
     assert.doesNotMatch(src,/M6V[234](?:MOVE|ARM)|\bSerial\b|localStorage|writePhysical|savePhysical/);
+});
+
+test('a step the board refused to start stays the next step',()=>{
+    const g=new GuidedTest();g.begin('dead',82,45);
+    assert.equal(g.withdraw(),false,'nothing is waiting');
+    assert.ok(g.start(1,g.expected));assert.equal(g.withdraw(),true);
+    assert.equal(g.state,'active');assert.equal(g.pending,null);assert.equal(g.completed,0);assert.equal(g.rows.length,0);
+    assert.equal(g.expected.move,'U');
+    assert.ok(g.start(2,g.expected));
 });

@@ -10,31 +10,31 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="../m5/style.css?v=20">
-    <link rel="stylesheet" href="style.css?v=16">
-    <link rel="modulepreload" href="app.mjs?v=19">
-    <link rel="modulepreload" href="moves.mjs?v=5">
+    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="modulepreload" href="app.mjs?v=20">
+    <link rel="modulepreload" href="moves.mjs?v=6">
     <link rel="modulepreload" href="calibration.mjs?v=3">
-    <link rel="modulepreload" href="acceptance.mjs?v=6">
+    <link rel="modulepreload" href="acceptance.mjs?v=7">
     <link rel="modulepreload" href="rehearsal-view.mjs?v=1">
-    <link rel="modulepreload" href="physical.mjs?v=3">
-    <link rel="modulepreload" href="dashboard.mjs?v=7">
-    <link rel="modulepreload" href="report-state.mjs?v=2">
-    <link rel="modulepreload" href="hardware.mjs?v=10">
+    <link rel="modulepreload" href="physical.mjs?v=4">
+    <link rel="modulepreload" href="dashboard.mjs?v=8">
+    <link rel="modulepreload" href="report-state.mjs?v=3">
+    <link rel="modulepreload" href="hardware.mjs?v=11">
     <link rel="modulepreload" href="transport.mjs?v=1">
-    <link rel="modulepreload" href="motion-transport.mjs?v=3">
+    <link rel="modulepreload" href="motion-transport.mjs?v=4">
     <link rel="modulepreload" href="live-calibration.mjs?v=5">
-    <link rel="modulepreload" href="guided-tests.mjs?v=3">
-    <link rel="modulepreload" href="setup.mjs?v=2">
-    <link rel="modulepreload" href="visual-state.mjs?v=1">
-    <link rel="modulepreload" href="visual-view.mjs?v=2">
+    <link rel="modulepreload" href="guided-tests.mjs?v=4">
+    <link rel="modulepreload" href="setup.mjs?v=3">
+    <link rel="modulepreload" href="visual-state.mjs?v=2">
+    <link rel="modulepreload" href="visual-view.mjs?v=3">
     <link rel="modulepreload" href="telemetry-state.mjs?v=2">
-    <link rel="modulepreload" href="diagnostic-archive.mjs?v=1">
+    <link rel="modulepreload" href="diagnostic-archive.mjs?v=2">
     <link rel="modulepreload" href="telemetry-chart.mjs?v=2">
-    <link rel="modulepreload" href="telemetry-view.mjs?v=3">
-    <link rel="modulepreload" href="workflow-state.mjs?v=1">
-    <link rel="modulepreload" href="workflow-view.mjs?v=1">
+    <link rel="modulepreload" href="telemetry-view.mjs?v=4">
+    <link rel="modulepreload" href="workflow-state.mjs?v=2">
+    <link rel="modulepreload" href="workflow-view.mjs?v=2">
     <!-- head:end -->
-    <script type="module" src="app.mjs?v=19"></script>
+    <script type="module" src="app.mjs?v=20"></script>
 </head>
 <body class="m6-lab">
 <header class="site">
@@ -63,10 +63,10 @@
             <select id="m6-firmware-select"><option value="motion" selected>Motion · v4</option><option value="readonly">Read-only · v1</option></select>
         </label>
         <button id="m6-connect" class="primary" type="button" disabled>Connect ESP32</button>
-        <button id="open-simulator" type="button">Simulation</button>
+        <button id="open-simulator" type="button" disabled>Simulation</button>
         <button id="m6-disconnect" type="button" disabled>Disconnect</button>
         <button id="m6-stop" class="danger m6-stop" type="button" title="Available only after M6 firmware verification; use the physical cutoff for motor power" disabled>STOP</button>
-        <button id="open-physical" type="button">Physical log</button>
+        <button id="open-physical" type="button" disabled>Physical log</button>
     </div>
     <p id="m6-hw-message" class="m6-connection-message" role="status" aria-live="polite">
         Select the matching M6 firmware before connecting. Motor drive starts disabled.

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {mountTelemetry} from '../telemetry-view.mjs?v=3';
-import {createDiagnosticFile} from '../diagnostic-archive.mjs?v=1';
-import {motionPlan} from '../motion-transport.mjs?v=3';
+import {mountTelemetry} from '../telemetry-view.mjs?v=4';
+import {createDiagnosticFile} from '../diagnostic-archive.mjs?v=2';
+import {motionPlan} from '../motion-transport.mjs?v=4';
 test('diagnostic UI switches source and plots, scrubs example, then captures actual frames without transport',async()=>{
     const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
     class El{

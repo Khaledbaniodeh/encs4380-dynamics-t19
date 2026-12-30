@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="../m5/style.css?v=20">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="m6-lab">
 <header class="site">
@@ -90,7 +90,7 @@
             <p>For the team member with the real WALL.E robot. Compile and review the matching firmware first; commissioning and acceptance remain separate.</p>
             <ol>
                 <li>Preserve the working M5 firmware and configuration. Review wiring, motor polarity, encoder pin map, sensor placement, and an independent motor-power cutoff. Use read-only v1 for initial telemetry with motor power physically isolated.</li>
-                <li>Check the USB handshake, signed encoder changes and ToF response. Review Motion v4 and safety limits before any powered test; commission individual moves and stopping in a clear test area.</li>
+                <li>Check the USB handshake, signed encoder changes and ToF response. Review Motion v4 and safety limits before any powered test; commission individual moves and stopping in a clear test area. Before the first turn between walls, compare the three readings in the middle of a dead-end cell with the wall limits in the <a href="firmware/walle_m6_motion/README.md">Motion v4 README</a>.</li>
                 <li>Measure ten-turn angular travel and signed encoder changes independently of the nominal target; measure geometric track width with a ruler. Record the attempt, select its reviewed calibration profile, and confirm the measured command track and maze pitch.</li>
                 <li>Verify individual forward, right, left and turnaround commands. Measure real wall references and observe wall alignment before and after. Run the guided acceptance sequences only after commissioning, with each movement separately confirmed.</li>
                 <li>Record each physical result, including incomplete and failed attempts. Measure heading, return offsets and contact independently. Keep real evidence files with their references and export the report, CSV and JSON backup. Review the rear-wall reference limitation; no rear range is available.</li>

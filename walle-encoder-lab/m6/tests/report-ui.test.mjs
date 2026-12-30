@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 test('Report dashboard mounts, displays empty and recorded states, and clears stale results on invalid log',async()=>{
-    await import('../physical.mjs?v=3');
+    await import('../physical.mjs?v=4');
     const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
     const elements=new Map();
     class El{
@@ -34,7 +34,7 @@ test('Report dashboard mounts, displays empty and recorded states, and clears st
     let print=0;window.print=()=>print++;
     let log='[]';globalThis.localStorage={getItem:()=>log};
     // Suppress physical panel's independent auto-mount here; exercise the report itself.
-    await import('../dashboard.mjs?v=7');
+    await import('../dashboard.mjs?v=8');
     $('report-history-select').value='eight';
     $('tab-m6-report').click();
     assert.equal($('report-criteria').textContent,'0 / 3');

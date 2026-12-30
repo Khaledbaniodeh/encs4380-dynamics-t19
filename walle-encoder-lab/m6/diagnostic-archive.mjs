@@ -1,7 +1,7 @@
 // JSON files are operator-supplied diagnostic artifacts, not authenticated board
 // data. Import never touches the live connection, motion commands or physical log.
 import {TelemetryHistory,validSample,diagnosticStats} from './telemetry-state.mjs?v=2';
-import {motionPlan,parseMotionFrame,encoderResult} from './motion-transport.mjs?v=3';
+import {motionPlan,parseMotionFrame,encoderResult} from './motion-transport.mjs?v=4';
 
 const FORMAT='walle-m6-motion-diagnostic-v1',MAX_ROWS=2000;
 const u32=n=>Number.isInteger(n)&&n>=0&&n<=4294967295;

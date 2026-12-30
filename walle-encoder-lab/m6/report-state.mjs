@@ -1,5 +1,5 @@
 // A submission snapshot is derived exclusively from the validated manual physical log.
-import { LABELS, normalizeRecords, physicalSummary, rawSummary } from './physical.mjs?v=3';
+import { LABELS, normalizeRecords, physicalSummary, rawSummary } from './physical.mjs?v=4';
 
 export const REPORT_TASKS = Object.freeze([
     { test:'calibration', requirement:'Independently measured ten-turn experiment', expected:'Recorded' },

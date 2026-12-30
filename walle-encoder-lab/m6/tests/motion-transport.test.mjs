@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { M6MotionSerial, parseMotionFrame, motionPlan, encoderResult } from '../motion-transport.mjs';
+import { M6MotionSerial, parseMotionFrame, motionPlan, encoderResult, refusal, LIMITS } from '../motion-transport.mjs';
 
 const hello='M6V4H,4,1,1234,MOTION';
 const base='M6V4T,100,42,-31,1,200,240,-1,2048,0,0,0,0,0,0';
@@ -32,7 +32,7 @@ test('command geometry matches the firmware targets; arbitrary movement rejected
 });
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,ms=1000){const start=Date.now();while(!fn()&&Date.now()-start<ms)await sleep(5);assert.ok(fn(),'Expected state not reached');}
-function fake({identity=hello,startAck=true,armAck=true,stopAck=true,stream=true,duplicate=false,rejectChooser=false,
+function fake({identity=hello,startAck=true,armAck=true,stopAck=true,stream=true,duplicate=false,rejectChooser=false,refuse=null,refuseArm=null,
     staleMs=120,armMs=120,ackMs=70,runMs=500,handshakeMs=70}={}){
     let controller, closed=false, ms=100, chosen=0, baud=0, run=0, active=false, armed=false, phase=0;
     let rawL=0,rawR=0;
@@ -53,8 +53,10 @@ function fake({identity=hello,startAck=true,armAck=true,stopAck=true,stream=true
             const command=new TextDecoder().decode(value).trim();writes.push(command);
             if(command==='M6V4HELLO'){emit(identity);telemetry();}
             if(command==='M6V4PING 1234')telemetry();
-            if(command==='M6V4ARM 1234'&&armAck){armed=true;emit('M6V4A,ARM,0');telemetry();}
-            if(command.startsWith('M6V4MOVE ')&&startAck){
+            if(command==='M6V4ARM 1234'&&refuseArm)emit('M6V4X,'+refuseArm);
+            else if(command==='M6V4ARM 1234'&&armAck){armed=true;emit('M6V4A,ARM,0');telemetry();}
+            if(command.startsWith('M6V4MOVE ')&&refuse){armed=false;emit('M6V4X,'+refuse);telemetry();}
+            else if(command.startsWith('M6V4MOVE ')&&startAck){
                 run=+command.split(' ')[2];armed=false;active=true;phase=1;
                 emit('M6V4A,START,'+run);telemetry();
             }
@@ -71,7 +73,7 @@ function fake({identity=hello,startAck=true,armAck=true,stopAck=true,stream=true
         onState:(...s)=>states.push(s),onFrame:f=>frames.push(f),onMotion:s=>motions.push(s),
         onWarning:m=>warnings.push(m),onResult:r=>results.push(r)});
     return {client,writes,states,frames,motions,warnings,results,emit,telemetry,finish,
-        get closed(){return closed;},get chosen(){return chosen;},get baud(){return baud;}};
+        set refuse(why){refuse=why;},get closed(){return closed;},get chosen(){return chosen;},get baud(){return baud;}};
 }
 test('connect only selects serial and verifies identity; explicit one-shot arm and execute required',async()=>{
     const f=fake({armMs:600,ackMs:200,staleMs:300});
@@ -97,6 +99,61 @@ test('connect only selects serial and verifies identity; explicit one-shot arm a
     }finally{await f.client.disconnect();}
     assert.equal(f.closed,true);
     assert.ok(f.writes.includes('M6V4STOP'));
+});
+test('a move the board refuses keeps the connection, says why, and can be tried again',async()=>{
+    const f=fake({refuse:'obstacle',armMs:600,ackMs:200,staleMs:300});
+    try{
+        await f.client.connect();await until(()=>f.client.status.canArm);
+        await f.client.arm('U',82,45,true);await until(()=>f.client.status.canStart);
+        await f.client.start(true);
+        await until(()=>f.client.status.action==='idle'&&f.client.status.canArm);
+        assert.equal(f.client.connected,true);assert.equal(f.closed,false);
+        assert.equal(f.results.length,0,'no run, so no result');
+        assert.equal(f.client.status.refused,'obstacle');assert.equal(f.client.status.runId,0);
+        assert.ok(f.writes.includes('M6V4STOP'),'drive is still requested off');
+        assert.match(f.warnings.at(-1),/did not start.*wall/i,'the reason is the last message, not the STOP note');
+        f.refuse=null;
+        await f.client.arm('U',82,45,true);assert.equal(f.client.status.refused,null);
+        await until(()=>f.client.status.canStart);await f.client.start(true);
+        await until(()=>f.client.status.action==='running');
+        f.finish();await until(()=>f.results.length===1&&f.client.status.canArm);
+    }finally{await f.client.disconnect();}
+});
+test('a refused arm says why and never sends a move',async()=>{
+    const f=fake({refuseArm:'not-ready',armMs:600,ackMs:200,staleMs:300});
+    try{
+        await f.client.connect();await until(()=>f.client.status.canArm);
+        await f.client.arm('R',82,45,true);
+        await until(()=>f.client.status.action==='idle'&&f.client.status.canArm);
+        assert.equal(f.client.connected,true);assert.match(f.warnings.at(-1),/did not start.*not ready/i);
+        assert.equal(f.writes.some(w=>w.startsWith('M6V4MOVE ')),false);
+    }finally{await f.client.disconnect();}
+});
+test('a refusal while a run is reported still ends in STOP',async()=>{
+    const f=fake({armMs:600,ackMs:200,staleMs:300});
+    try{
+        await f.client.connect();await until(()=>f.client.status.canArm);
+        await f.client.arm('R',82,45,true);await until(()=>f.client.status.canStart);
+        await f.client.start(true);await until(()=>f.client.status.action==='running');
+        f.emit('M6V4X,busy');
+        await until(()=>f.results.length===1);
+        assert.equal(f.results[0].reason,'stop');assert.equal(f.client.status.refused,null);
+    }finally{await f.client.disconnect();}
+});
+test('refusal messages name the sensor that is too close, with the limit used by the firmware',()=>{
+    const sketch=readFileSync(new URL('../firmware/walle_m6_motion/motion.h',import.meta.url),'utf8');
+    const limit=name=>+sketch.match(new RegExp('constexpr int '+name+'=(\\d+);'))[1];
+    assert.deepEqual(LIMITS,{front:limit('FRONT_STOP_MM'),turn:limit('TURN_START_MM')});
+    // A turn looks at the sides only: the front sensor is close to the wall anyway.
+    const turn=refusal('obstacle',[18,12,40],'U');
+    assert.match(turn,/left 18 mm/);assert.doesNotMatch(turn,/front|right/);assert.match(turn,/limit 30 mm/);
+    const ahead=refusal('obstacle',[18,40,40],'C');
+    assert.match(ahead,/front 40 mm/);assert.doesNotMatch(ahead,/left|right/);assert.match(ahead,/limit 45 mm/);
+    assert.match(refusal('obstacle',[80,22,80],'A',25),/front 22 mm.*limit 25 mm/);
+    assert.match(refusal('obstacle',[90,90,90],'R'),/wall/);
+    assert.match(refusal('front-sensor',[40,-1,40]),/front sensor/i);
+    assert.match(refusal('alignment-range',[40,40,40]),/reference/i);
+    for(const why of ['not-armed-or-ready','not-ready','busy','session','bad-command','something-new'])assert.match(refusal(why,null),/did not start/i,why);
 });
 test('v1 and prior motion v2/v3 cannot verify in v4; cancel performs no writes',async()=>{
     const wrong=fake({identity:'M6H,1,1,READONLY'});

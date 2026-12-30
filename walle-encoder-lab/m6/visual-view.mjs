@@ -1,7 +1,7 @@
 // Optional presentation only. This module listens to view events; it has no
 // access to a transport instance, movement buttons, or physical-log storage.
 import { emptyView, previewMove, LiveMoveTrace, manualSpinView, calibrationVisual,
-    rehearsalVisual, alignmentLesson, sampleAlignment, FRONT_OFFSET, WALL_REFERENCE } from './visual-state.mjs?v=1';
+    rehearsalVisual, alignmentLesson, sampleAlignment, FRONT_OFFSET, WALL_REFERENCE } from './visual-state.mjs?v=2';
 const $=id=>document.getElementById(id);
 const C={bg:'#0b131c',line:'#233745',axis:'#476579',ink:'#e8f1f7',muted:'#a5b3c2',ice:'#7fe0ff',amber:'#ffb067',green:'#8fe3b0'};
 const DEG=180/Math.PI;

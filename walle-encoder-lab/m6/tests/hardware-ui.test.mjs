@@ -96,7 +96,7 @@ test('guided UI with a fake serial board sends no movement on Begin or step comp
     const $=id=>elements.get(id);
     $('m6-firmware-select').value='motion';$('live-move').value='F';$('guide-test').value='eight';
     $('live-track').value='82';$('live-pwm').value='45';
-    let controller,ms=0,armed=false,active=false,run=0,closed=false,move='R';const writes=[];
+    let controller,refuse=null,ms=0,armed=false,active=false,run=0,closed=false,move='R';const writes=[];
     const emit=s=>{try{controller.enqueue(new TextEncoder().encode(s+'\n'));}catch{}};
     const telemetry=()=>emit(['M6V4T',ms+=100,0,0,1,200,250,260,2048,+active,+armed,run,active?45:0,active?45:0,active?1:0].join(','));
     const finish=(reason='encoder-target')=>{active=false;armed=false;emit('M6V4R,'+run+','+reason+','+(move==='C'?'3575,-3551':'1265,1257')+',1');telemetry();};
@@ -107,7 +107,8 @@ test('guided UI with a fake serial board sends no movement on Begin or step comp
             if(w==='M6V4HELLO'){emit('M6V4H,4,1,1234,MOTION');telemetry();}
             if(w==='M6V4PING 1234')telemetry();
             if(w==='M6V4ARM 1234'){armed=true;emit('M6V4A,ARM,0');telemetry();}
-            if(w.startsWith('M6V4MOVE ')){run=+w.split(' ')[2];move=w.split(' ')[3];armed=false;active=true;emit('M6V4A,START,'+run);telemetry();}
+            if(w.startsWith('M6V4MOVE ')&&refuse){armed=false;emit('M6V4X,'+refuse);telemetry();}
+            else if(w.startsWith('M6V4MOVE ')){run=+w.split(' ')[2];move=w.split(' ')[3];armed=false;active=true;emit('M6V4A,START,'+run);telemetry();}
             if(w==='M6V4STOP'){emit('M6V4A,STOP,0');if(active)finish('stop');else{armed=false;telemetry();}}
         }}),async open(){},async close(){closed=true;}
     };
@@ -208,6 +209,23 @@ test('guided UI with a fake serial board sends no movement on Begin or step comp
         finish('alignment-complete');
         await until(()=>$('live-result-badge').textContent.startsWith('Alignment routine complete'));
         assert.equal($('powered-copy').disabled,true);
+        // The board refuses a guided step: the reason stays on the page, the guide keeps its place, and the step can be tried again.
+        $('guide-test').value='dead';$('guide-test').fire('change');
+        $('guide-confirm').checked=true;$('guide-confirm').fire('change');
+        await until(()=>!$('guide-begin').disabled);$('guide-begin').fire('click');
+        const go=async()=>{
+            $('live-confirm').checked=true;$('live-confirm').fire('change');
+            await until(()=>!$('live-arm').disabled);$('live-arm').fire('click');
+            await until(()=>!$('live-run').disabled);$('live-run').fire('click');
+        };
+        refuse='front-sensor';await go();
+        await until(()=>/did not start.*front sensor/i.test($('live-motion-message').textContent)&&!$('live-confirm').disabled);
+        assert.match($('m6-hw-message').textContent,/did not start.*front sensor/i);
+        assert.equal($('connection').textContent,'ESP32 connected');
+        assert.equal($('guide-badge').textContent,'Guide active');assert.match($('guide-step').textContent,/^0 \/ 1/);
+        assert.equal($('live-confirm').checked,false,'every try is confirmed again');
+        refuse=null;await go();await until(()=>active);
+        finish();await until(()=>$('guide-badge').textContent.startsWith('Sequence complete'));
     }finally{
         $('m6-disconnect').fire('click');await until(()=>closed);
     }

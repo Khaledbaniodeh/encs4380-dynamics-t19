@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {mountWorkflow} from '../workflow-view.mjs?v=1';
+import {mountWorkflow} from '../workflow-view.mjs?v=2';
 
 test('internal views route without hiding the parent hardware panel or changing commands',()=>{
     const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');

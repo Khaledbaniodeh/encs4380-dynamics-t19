@@ -40,3 +40,8 @@ test('Control Lab entrance links to M6 with a dedicated opening animation', () =
     assert.match(entrance, /Open M6 Lab/);
     assert.match(read('index.html'), /href="\.\.\/"[^>]*>Control Lab<\/a>/);
 });
+
+test('the button that needs the page code is off until it has loaded',()=>{
+    const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+    assert.match(html,/<button id="open-simulator"[^>]*disabled/);
+});

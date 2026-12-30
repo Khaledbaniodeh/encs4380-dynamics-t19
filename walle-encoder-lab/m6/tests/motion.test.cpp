@@ -1,5 +1,6 @@
 #define PI 3.1415926535897932384626433832795 // Arduino.h defines PI before the controller is included.
 #include "../firmware/walle_m6_motion/alignment.h"
+#include <array>
 #include <cassert>
 #include <iostream>
 using namespace m6motion;
@@ -40,7 +41,160 @@ End virtualAlignment(AlignmentConfig cfg,double targetHeading,double distance,do
   }
   return End::Timeout;
 }
+// A dead end, 168 mm free, seen from the robot. The middle of the wheel axle is at (aside, ahead) from the
+// cell centre: that is the point WALL.E turns about, so it has to stand there to leave the turn centred.
+// Sensor places and the plate outline come from the team drawing. "less" is what a sensor reads below the
+// drawing: 13.4 mm gives the 39 mm measured for a centred side sensor in M5 (39.05 left, 38.45 right).
+// The front sensor has not been measured, so it is tried with and without that difference.
+struct DeadEnd {
+  static constexpr double HALF=84;
+  static double toWall(double x,double y,double dx,double dy){
+    double best=4000;
+    if(dx>1e-9)best=std::min(best,(HALF-x)/dx);
+    if(dx<-1e-9)best=std::min(best,(-HALF-x)/dx);
+    if(dy>1e-9)best=std::min(best,(HALF-y)/dy);
+    return best; // open behind
+  }
+  static int one(double right,double front,double look,double deg,double aside,double ahead,double less){
+    const double a=deg*M6_PI/180,k=a+look*M6_PI/180;
+    const int mm=int(std::lround(toWall(aside+right*std::cos(a)+front*std::sin(a),
+        ahead-right*std::sin(a)+front*std::cos(a),std::sin(k),std::cos(k))-less));
+    return mm>0?mm:-1;
+  }
+  static void read(double deg,double aside,double ahead,int (&out)[3],double frontLess=13.4){
+    out[0]=one(-31.6,32.5,-90,deg,aside,ahead,13.4);
+    out[1]=one(0,64.3,0,deg,aside,ahead,frontLess);
+    out[2]=one(31.6,32.5,90,deg,aside,ahead,13.4);
+  }
+  static bool touches(double deg,double aside){
+    const double a=deg*M6_PI/180;
+    for(const auto& p:{std::array<double,2>{20,74.5},{-20,74.5},{55,39.5},{-55,39.5},{55,-35.5},{-55,-35.5}}){
+      const double x=aside+p[0]*std::cos(a)+p[1]*std::sin(a),y=-p[0]*std::sin(a)+p[1]*std::cos(a);
+      if(std::abs(x)>=HALF||y>=HALF)return true;
+    }
+    return false;
+  }
+};
+void turnClearance(){
+  int r[3];DeadEnd::read(0,0,0,r);
+  assert(r[0]==39&&r[2]==39);
+  // Centred, or 5 mm to one side: the turn-around starts, runs to the end and touches nothing.
+  for(double less:{0.0,13.4})for(double aside:{0.0,-5.0,5.0}){
+    DeadEnd::read(0,aside,0,r,less);
+    assert(startClearance(Move::Around,r)==End::Running);
+    for(int deg=0;deg<=180;deg++){
+      DeadEnd::read(deg,aside,0,r,less);
+      assert(turningClearance(r)==End::Running&&!DeadEnd::touches(deg,aside));
+    }
+  }
+  // 9 mm to one side a front corner touches in a full turn: refused before anything moves.
+  for(double aside:{-9.0,9.0}){
+    bool touch=false;for(int deg=0;deg<360;deg++)touch|=DeadEnd::touches(deg,aside);
+    DeadEnd::read(0,aside,0,r);
+    assert(touch);
+    for(Move turn:{Move::Left,Move::Right,Move::Around,Move::Spin})assert(startClearance(turn,r)==End::Obstacle);
+  }
+  // Pushed against a side wall during the turn: stop. The front reading says nothing here.
+  const int pushed[3]={TURN_STOP_MM,200,60},front[3]={60,1,60},unknown[3]={-1,-1,-1};
+  assert(turningClearance(pushed)==End::Obstacle);
+  assert(turningClearance(front)==End::Running&&startClearance(Move::Left,front)==End::Running);
+  assert(turningClearance(unknown)==End::Running);
+}
+void forwardStops(){
+  // Into a cell with a wall ahead, up to the point where the wheels stand on its centre.
+  for(double less:{0.0,13.4})for(Move move:{Move::Forward,Move::Cell}){
+    Plan p;assert(makePlan(move,8200,45,p));
+    const double length=move==Move::Cell?182:180;
+    int r[3];DeadEnd::read(0,0,-length,r,less);
+    assert(startClearance(move,r)==End::Running);
+    Controller c;c.begin(p,0,0,0);
+    for(double done=0;done<=length;done++){
+      const int32_t l=int32_t(std::lround(done*SCALE_L)),right=-int32_t(std::lround(done*SCALE_R));
+      assert(std::abs(c.toGo(l,right)-(length-done))<.2);
+      DeadEnd::read(0,0,done-length,r,less);
+      assert(forwardClearance(r[1],c.toGo(l,right))==End::Running);
+    }
+  }
+  // The distance to go is the average of the two wheels.
+  Plan p;makePlan(Move::Forward,8200,45,p);Controller c;c.begin(p,0,0,0);
+  assert(std::abs(c.toGo(int32_t(100*SCALE_L),-int32_t(80*SCALE_R))-90)<.2);
+  // The same wall one cell early, or something in the way: stop at the M5 distance.
+  assert(forwardClearance(FRONT_STOP_MM,120)==End::Obstacle);
+  assert(forwardClearance(FRONT_STOP_MM+1,120)==End::Running);
+  // Near the end: standing 20 mm too far forward would reach the wall.
+  int r[3];DeadEnd::read(0,0,20-30,r);assert(forwardClearance(r[1],30)==End::Obstacle);
+  // No reading: not allowed on the way, normal at the very end (the wall is nearer than the sensor can measure).
+  assert(forwardClearance(-1,120)==End::Sensor);
+  assert(forwardClearance(-1,FRONT_STOP_MM)==End::Running);
+  const int close[3]={60,FRONT_STOP_MM,60},blind[3]={60,-1,60};
+  for(Move move:{Move::Forward,Move::Cell}){
+    assert(startClearance(move,close)==End::Obstacle);
+    assert(startClearance(move,blind)==End::Sensor);
+  }
+}
+// One move with a simple motor: both wheels follow the duty, then roll on by coastMm after the cut-off.
+// The real roll-on has not been measured; these values only exercise the correction.
+struct Bench {
+  int32_t raw[2]{5000,-7000};
+  uint32_t now=1000;
+  HeadingCarry carry;
+  double heading()const{return (-(raw[1]+7000)/SCALE_R-(raw[0]-5000)/SCALE_L)/82*180/M6_PI;}
+  End move(Move kind,double coastL,double coastR,bool correct){
+    Plan p;assert(makePlan(kind,8200,45,p));
+    if(correct)carry.apply(p,raw[0],raw[1]);
+    Controller c;c.begin(p,raw[0],raw[1],now);
+    const int32_t zero[2]={raw[0],raw[1]};
+    double at[2]={double(raw[0]),double(raw[1])};
+    Decision d;
+    for(;;){
+      now+=10;d=c.update(raw[0],raw[1],now);
+      if(d.end!=End::Running)break;
+      for(int i=0;i<2;i++){at[i]+=(i?-1:1)*d.pwm[i]*.3;raw[i]=int32_t(std::lround(at[i]));}
+    }
+    raw[0]+=int32_t(std::lround(p.direction[0]*coastL*SCALE_L));
+    raw[1]-=int32_t(std::lround(p.direction[1]*coastR*SCALE_R));
+    now+=SETTLE_MS;
+    if(correct)carry.finish(p,d.end,zero,raw);
+    return d.end;
+  }
+};
+void headingCarry(){
+  // Half a millimetre of roll-on per wheel adds up over eight right turns and fails the 5 degree test.
+  Bench loose;for(int i=0;i<8;i++)assert(loose.move(Move::Right,.5,.5,false)==End::Target);
+  assert(std::abs(loose.heading()+720)>5);
+  // With the correction only the last turn's own roll-on is left, plus the distance the wheels
+  // cover between two 10 ms readings (0.8 degrees in this model).
+  for(double coast:{0.0,.25,.5,1.0,2.0}){
+    Bench b;for(int i=0;i<8;i++)assert(b.move(Move::Right,coast,coast,true)==End::Target);
+    assert(std::abs(b.heading()+720)<=coast*2/82*180/M6_PI+.8);
+  }
+  // The 2x2 loop: forward moves pass the error on to the next turn as well.
+  Bench loop;for(int i=0;i<4;i++){loop.move(Move::Cell,.9,.2,true);loop.move(Move::Right,.5,.5,true);}
+  assert(std::abs(loop.heading()+360)<1.3);
+  // Wheels rolled by hand after the move: that is a new starting position, nothing is corrected.
+  Bench hand;hand.move(Move::Right,1,1,true);hand.raw[0]+=60;
+  Plan p,plain;makePlan(Move::Right,8200,45,p);plain=p;
+  assert(!hand.carry.apply(p,hand.raw[0],hand.raw[1])&&p.raw[0]==plain.raw[0]&&p.raw[1]==plain.raw[1]);
+  // A stopped or faulty move leaves nothing to correct.
+  for(End why:{End::Stop,End::Obstacle,End::Heartbeat,End::Overrun,End::NoProgress}){
+    Bench b;b.move(Move::Right,1,1,true);
+    const int32_t zero[2]={b.raw[0],b.raw[1]};b.carry.finish(plain,why,zero,b.raw);
+    assert(!b.carry.apply(p,b.raw[0],b.raw[1])&&p.raw[0]==plain.raw[0]);
+  }
+  // The ten-spin calibration must be exactly ten turns, and wall alignment finds its own heading.
+  for(Move own:{Move::Spin,Move::Align}){
+    Bench b;b.move(Move::Right,1,1,true);Plan q;makePlan(own,8200,45,q);const Plan before=q;
+    assert(!b.carry.apply(q,b.raw[0],b.raw[1])&&q.raw[0]==before.raw[0]&&q.raw[1]==before.raw[1]);
+  }
+  // A correction is used once.
+  Bench once;once.move(Move::Right,1,1,true);p=plain;
+  assert(once.carry.apply(p,once.raw[0],once.raw[1])&&p.raw[0]<plain.raw[0]&&p.raw[1]<plain.raw[1]);
+  p=plain;assert(!once.carry.apply(p,once.raw[0],once.raw[1])&&p.raw[0]==plain.raw[0]);
+}
 int main(){
+  turnClearance();
+  forwardStops();
+  headingCarry();
   Plan p;
   assert(makePlan(Move::Forward,8200,50,p));
   assert(p.raw[0]==3536&&p.raw[1]==-3512);
@@ -85,15 +239,15 @@ int main(){
   assert(watchdog(8000,7999,7999,0)==End::Timeout);
   assert(watchdog(25,20,22,0)==End::Running);
   assert(watchdog(10,UINT32_MAX-500,UINT32_MAX-20,UINT32_MAX-500)==End::Running);
-  const int open[]={-1,200,-1},near[]={30,200,-1},frontUnknown[]={-1,-1,-1},frontNear[]={-1,45,-1};
-  assert(clearance(Move::Forward,open)==End::Running);
-  assert(clearance(Move::Forward,frontUnknown)==End::Sensor);
-  assert(clearance(Move::Forward,frontNear)==End::Obstacle);
-  assert(clearance(Move::Cell,open)==End::Running);
-  assert(clearance(Move::Cell,frontUnknown)==End::Sensor);
-  assert(clearance(Move::Cell,frontNear)==End::Obstacle);
-  assert(clearance(Move::Left,near)==End::Obstacle);
-  assert(clearance(Move::Left,frontUnknown)==End::Running); // not independent wall verification
+  const int open[]={-1,200,-1},near[]={TURN_START_MM,200,-1},frontUnknown[]={-1,-1,-1},frontNear[]={-1,FRONT_STOP_MM,-1};
+  assert(startClearance(Move::Forward,open)==End::Running);
+  assert(startClearance(Move::Forward,frontUnknown)==End::Sensor);
+  assert(startClearance(Move::Forward,frontNear)==End::Obstacle);
+  assert(startClearance(Move::Cell,open)==End::Running);
+  assert(startClearance(Move::Cell,frontUnknown)==End::Sensor);
+  assert(startClearance(Move::Cell,frontNear)==End::Obstacle);
+  assert(startClearance(Move::Left,near)==End::Obstacle);
+  assert(startClearance(Move::Left,frontUnknown)==End::Running); // not independent wall verification
   assert(mayStart(true,true,true,true,1,0,10,10));
   assert(!mayStart(true,true,false,true,1,0,10,10));
   assert(!mayStart(true,true,true,true,1,1,10,10));

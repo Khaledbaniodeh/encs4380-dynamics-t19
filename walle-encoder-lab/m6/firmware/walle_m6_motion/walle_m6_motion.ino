@@ -18,7 +18,6 @@ constexpr uint8_t STBY=19, IN1[]={5,15}, IN2[]={25,27}, PWM[]={26,18};
 constexpr uint8_t XSHUT[]={23,14,13}, ADDRESS[]={0x30,0x32,0x34};
 constexpr uint8_t BATTERY=36;
 constexpr uint32_t SEND_MS=100, FRESH_MS=350, STEP_MS=10;
-constexpr int CLEARANCE_MM=45;
 VL53L1X sensors[3];
 struct Reading { int mm=-1; uint32_t time=0; bool ready=false; };
 Reading tof[3];
@@ -31,6 +30,7 @@ int32_t raw[2]{};
 int actualPWM[2]{};
 Controller controller;
 Alignment alignment;
+HeadingCarry carry;
 Plan runPlan;
 AlignmentConfig runAlignment;
 int32_t runZero[2]{};
@@ -144,7 +144,7 @@ void rangesAt(uint32_t now,int (&ranges)[3],uint32_t* stamps=nullptr){
 End sensedClearance(Move move,uint32_t now){
   int r[3];rangesAt(now,r);
   // Unknown ranges during rotation are not proof of clearance.
-  return m6motion::clearance(move,r,CLEARANCE_MM);
+  return goesForward(move)?forwardClearance(r[1],controller.toGo(raw[0],raw[1])):turningClearance(r);
 }
 void reject(const char* why){Serial.printf("M6V4X,%s\n",why);}
 bool number(const char* s,uint32_t& value){
@@ -171,13 +171,14 @@ void startMove(uint32_t id,const Plan& plan,const AlignmentConfig& config,uint32
   }
   if(plan.move==Move::Align&&!config.valid()){armed=false;reject("alignment-range");return;}
   int ranges[3];rangesAt(now,ranges);
-  const End obstacle=plan.move==Move::Align?alignmentClearance(ranges,config):m6motion::clearance(plan.move,ranges,CLEARANCE_MM);
+  const End obstacle=plan.move==Move::Align?alignmentClearance(ranges,config):startClearance(plan.move,ranges);
   if(obstacle!=End::Running){armed=false;reject(name(obstacle));return;}
   // Consume arm before any enable. Capture real counts at the start.
   armed=false;runId=id;lastId=id;runPlan=plan;runAlignment=config;
   runZero[0]=raw[0];runZero[1]=raw[1];
+  carry.apply(runPlan,raw[0],raw[1]);
   if(plan.move==Move::Align)alignment.begin(plan,config,raw[0],raw[1],now);
-  else controller.begin(plan,raw[0],raw[1],now);
+  else controller.begin(runPlan,raw[0],raw[1],now);
   lastStep=now;phase=1;
   portENTER_CRITICAL(&motorLock);
   terminal=End::Running;controlTime=started=now;motionLimit=plan.timeout;active=true;
@@ -193,7 +194,7 @@ void command(){
     disableDrive(End::Stop);Serial.println("M6V4A,STOP,0");return;
   }
   if(!strcmp(op,"M6V4HELLO")&&!strtok_r(nullptr," ",&save)){
-    disableDrive(End::Stop);phase=0;lastId=runId=0;
+    disableDrive(End::Stop);phase=0;lastId=runId=0;carry.clear();
     token=esp_random();if(!token)token=1;
     session=true;refreshHeart(millis());
     Serial.printf("M6V4H,4,%d,%lu,MOTION\n",ready?1:0,(unsigned long)token);
@@ -300,6 +301,7 @@ void update(uint32_t now){
       }
       Serial.printf("M6V4R,%lu,%s,%ld,%ld,1\n",(unsigned long)runId,name(reason),(long)dl,(long)dr);
     }else Serial.printf("M6V4R,%lu,%s,0,0,0\n",(unsigned long)runId,name(reason));
+    carry.finish(runPlan,reason,runZero,raw);
     phase=0;
   }
 }

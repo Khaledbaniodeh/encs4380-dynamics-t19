@@ -1,6 +1,6 @@
 // Internal workspace navigation only; no transport or physical-log writes.
 // The outer Live Basic Moves panel remains visible while switching views.
-import {workflowPresentation} from './workflow-state.mjs?v=1';
+import {workflowPresentation} from './workflow-state.mjs?v=2';
 const $=id=>document.getElementById(id);
 const views=['control','guide','telemetry'];
 export function mountWorkflow(){

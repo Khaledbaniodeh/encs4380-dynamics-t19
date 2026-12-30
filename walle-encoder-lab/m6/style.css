@@ -14,6 +14,10 @@
 .m6-lab .goal {
     max-width: 640px;
 }
+/* Hidden labels inside a scrolling table are placed from this box. Without it they widen the page on phones. */
+.m6-lab .tablewrap {
+    position: relative;
+}
 .m6-task-wrap {
     margin-block: 5px 12px;
 }

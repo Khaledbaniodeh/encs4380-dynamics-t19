@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guidePresentation,workflowPresentation} from '../workflow-state.mjs?v=1';
+import {guidePresentation,workflowPresentation} from '../workflow-state.mjs?v=2';
 import {exampleRows} from '../telemetry-state.mjs?v=2';
 import {chartDomain,CHARTS} from '../telemetry-chart.mjs?v=2';
 

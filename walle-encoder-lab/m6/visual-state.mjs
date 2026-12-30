@@ -1,6 +1,6 @@
 // View-only geometry: live data must originate in a matched, verified run.
 // No transport, persistent records, motor commands or physical pass decisions.
-import { advancePose } from './moves.mjs?v=5';
+import { advancePose } from './moves.mjs?v=6';
 const DEG=180/Math.PI;
 const L=19.6422,R=19.5134;
 export const origin=()=>({x:0,y:0,heading:0});

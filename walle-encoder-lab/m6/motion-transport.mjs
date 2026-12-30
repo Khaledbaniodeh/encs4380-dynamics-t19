@@ -57,6 +57,24 @@ export function encoderResult(left,right,track){
     const l=left/19.6422,r=-right/19.5134;
     return {left:l,right:r,distance:(l+r)/2,heading:(r-l)/track*180/Math.PI};
 }
+// Ranges (mm) at which the board refuses to start: FRONT_STOP_MM and TURN_START_MM in firmware/walle_m6_motion/motion.h
+export const LIMITS={front:45,turn:30};
+// Why the board did not start a move, in words the operator can act on. Forward moves look ahead, turns look at
+// the two sides, wall alignment looks at all three with the minimum entered by the operator.
+export function refusal(reason,ranges,move,minimum){
+    const forward=move==='F'||move==='C',limit=move==='A'?minimum:forward?LIMITS.front:LIMITS.turn;
+    const looks=move==='A'?[0,1,2]:forward?[1]:[0,2];
+    const near=looks.filter(i=>ranges?.[i]>0&&ranges[i]<=limit).map(i=>['left','front','right'][i]+' '+ranges[i]+' mm');
+    const fix=forward?'Give it more room ahead.':'Centre the robot.';
+    const why={
+        obstacle:'Too close to a wall: '+(near.join(', ')||'the board read less than allowed')+' (limit '+limit+' mm). '+fix,
+        'front-sensor':'The front sensor has no valid reading. This move needs a wall or an object ahead, within about 1 m.',
+        'alignment-range':'The robot does not fit the wall alignment references. Check the measured references and its position.',
+        'not-ready':'The board was not ready. Wait for live readings.',
+        'not-armed-or-ready':'The arm had expired or the board was not ready. Wait for live readings.'
+    }[reason]??'The board answered “'+reason+'”.';
+    return 'The move did not start. '+why+' Then confirm and arm again.';
+}
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const deadline=(promise,ms)=>{
     let timer;
@@ -79,7 +97,7 @@ export class M6MotionSerial {
         const f=s.latest,fresh=!!f&&Date.now()-s.last<=Math.min(this.staleMs,300),healthy=s.ready&&fresh&&f.encoderOK;
         return {action:s.action,canArm:healthy&&!s.stopPending&&s.action==='idle'&&!f.active&&!f.armed&&f.phase===0,
             canStart:healthy&&!s.stopPending&&s.action==='armed'&&f.armed&&!f.active&&f.phase===0&&Date.now()<s.armUntil,
-            plan:s.plan,runId:s.runId,ready:s.ready};
+            plan:s.plan,runId:s.runId,ready:s.ready,refused:s.refused,why:s.why};
     }
     changed(s){if(this.session===s)this.onMotion(this.status);}
     write(s,line){return deadline(s.writer.write(new TextEncoder().encode(line+'\n')),400);}
@@ -88,7 +106,7 @@ export class M6MotionSerial {
         if(!this.serial?.requestPort){this.onState('disconnected','Web Serial unavailable. Use Chrome or Edge on HTTPS or localhost.');return;}
         const s={port:null,opened:false,reader:null,writer:null,verified:false,closing:false,last:0,
             latest:null,ready:false,token:0,action:'idle',plan:null,runId:0,nextId:0,until:0,armUntil:0,
-            pingPending:false,timer:null,stopAck:0,stopPending:false};
+            pingPending:false,timer:null,stopAck:0,stopPending:false,refused:null,why:''};
         this.session=s;this.onState('connecting','Choose the ESP32 USB serial port.');
         try{
             s.port=await this.serial.requestPort();await s.port.open({baudRate:115200});s.opened=true;
@@ -137,7 +155,7 @@ export class M6MotionSerial {
             if(s.action==='stopping'){
                 s.until=Date.now()+1500;
                 if(!s.runId){s.action='idle';s.plan=null;}
-                this.onWarning('STOP acknowledged; drive disabled. Physical stopping distance is not verified.');
+                this.onWarning(s.refused?s.why:'STOP acknowledged; drive disabled. Physical stopping distance is not verified.');
                 this.changed(s);
             }
             return;
@@ -181,6 +199,12 @@ export class M6MotionSerial {
             void this.close(s,'Unexpected motion acknowledgement. STOP requested.');return;
         }
         if(f.kind==='reject'){
+            // The board refuses before it starts anything, so there is no run and no result to wait for.
+            if(s.action==='arming'||s.action==='starting'){
+                s.refused=f.reason;s.why=refusal(f.reason,s.latest?.ranges,s.plan?.move,s.plan?.alignment?.[2]);
+                s.runId=0;s.plan=null;
+                this.onWarning(s.why);void this.stop();return;
+            }
             this.onWarning('Board rejected operation: '+f.reason);
             if(s.action!=='idle'&&s.action!=='stopping')void this.stop();
             return;
@@ -208,7 +232,7 @@ export class M6MotionSerial {
         const s=this.session;
         if(confirmed!==true||!this.status.canArm)return false;
         let plan;try{plan=motionPlan(move,track,pwm,config);}catch(error){this.onWarning(error.message);return false;}
-        s.plan=plan;s.action='arming';s.armUntil=Date.now()+this.armMs;
+        s.refused=null;s.why='';s.plan=plan;s.action='arming';s.armUntil=Date.now()+this.armMs;
         s.until=Math.min(s.armUntil,Date.now()+this.ackMs);this.changed(s);
         try{await this.write(s,'M6V4ARM '+s.token);return true;}
         catch(error){if(!s.closing)await this.close(s,error.message);return false;}

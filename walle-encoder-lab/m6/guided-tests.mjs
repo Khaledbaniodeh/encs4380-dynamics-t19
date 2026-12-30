@@ -1,5 +1,5 @@
 // A guide only: no serial writes, motor control, storage or physical acceptance.
-import { motionPlan, encoderResult } from './motion-transport.mjs?v=3';
+import { motionPlan, encoderResult } from './motion-transport.mjs?v=4';
 
 export const GUIDES = Object.freeze({
     eight: Object.freeze({label:'Eight right turns', moves:Object.freeze(Array(8).fill('R')),
@@ -42,6 +42,11 @@ export class GuidedTest {
         if(!this.active||this.pending||!Number.isInteger(id)||id<1||id>4294967295||
             id<=(this.rows.at(-1)?.id??0)||!this.matches(plan))return false;
         this.pending={id,plan:this.expected};return true;
+    }
+    // The board refused to start this step. The robot has not moved, so the same step can be tried again.
+    withdraw(){
+        if(!this.active||!this.pending)return false;
+        this.pending=null;return true;
     }
     abort(reason){
         if(!this.active)return;

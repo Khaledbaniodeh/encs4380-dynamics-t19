@@ -74,6 +74,31 @@ inline int32_t delta(int32_t current,int32_t zero){
   const uint32_t d=uint32_t(current)-uint32_t(zero);
   return d<=uint32_t(INT32_MAX)?int32_t(d):int32_t(int64_t(d)-4294967296LL);
 }
+// The wheels roll on a little after the motors are cut, so every move ends slightly past its heading.
+// Over eight turns that adds up. HeadingCarry keeps the heading error left by one move and takes it
+// off the next one. It uses encoder counts only, so it cannot see slip or a wrong track width.
+struct HeadingCarry {
+  static constexpr int STILL=10; // raw counts, about 0.5 mm: more than this means somebody rolled the wheels
+  bool held=false;
+  int32_t want[2]{}, rest[2]{};
+  void clear(){held=false;}
+  void finish(const Plan& p,End end,const int32_t (&zero)[2],const int32_t (&raw)[2]){
+    held=end==End::Target&&p.move!=Move::Spin&&p.move!=Move::Align&&p.move!=Move::Trim;
+    for(int i=0;i<2;i++){want[i]=int32_t(uint32_t(zero[i])+uint32_t(p.raw[i]));rest[i]=raw[i];}
+  }
+  // Call once a move is certain to start. True when the targets were corrected.
+  bool apply(Plan& p,int32_t l,int32_t r){
+    const bool use=held&&p.move!=Move::Spin&&p.move!=Move::Align&&p.move!=Move::Trim&&
+        std::abs(int64_t(delta(l,rest[0])))<=STILL&&std::abs(int64_t(delta(r,rest[1])))<=STILL;
+    held=false;
+    if(!use)return false;
+    // Half the difference between the wheels, in mm. Plus: the robot stands too far to the left.
+    const double error=(-delta(r,want[1])/SCALE_R-delta(l,want[0])/SCALE_L)/2;
+    p.raw[0]+=int32_t(std::lround(error*SCALE_L));
+    p.raw[1]+=int32_t(std::lround(error*SCALE_R));
+    return true;
+  }
+};
 struct Decision {End end=End::Running; int pwm[2]{};};
 struct Controller {
   Plan plan{};
@@ -83,6 +108,12 @@ struct Controller {
   void begin(const Plan& p,int32_t l,int32_t r,uint32_t now){
     plan=p;zero[0]=l;zero[1]=r;start=now;
     for(int i=0;i<2;i++){progress[i]=0;lastProgress[i]=now;}
+  }
+  // Average distance the wheels still have to cover, in mm.
+  double toGo(int32_t l,int32_t r)const{
+    const double left=(int64_t(plan.raw[0])-delta(l,zero[0]))*(plan.raw[0]>0?1:-1)/SCALE_L;
+    const double right=(int64_t(plan.raw[1])-delta(r,zero[1]))*(plan.raw[1]>0?1:-1)/SCALE_R;
+    return (left+right)/2;
   }
   Decision update(int32_t l,int32_t r,uint32_t now){
     Decision d;
@@ -118,14 +149,28 @@ struct Controller {
     return d;
   }
 };
-inline End clearance(Move move,const int (&ranges)[3],int limit=45){
-  if(move==Move::Forward || move==Move::Cell){
-    if(ranges[1]<0)return End::Sensor;
-    if(ranges[1]<=limit)return End::Obstacle;
-  }else{
-    for(int range:ranges)if(range>0&&range<=limit)return End::Obstacle;
-  }
+// Limits on the ToF readings, in mm. A centred WALL.E reads about 39 mm to each side wall (M5 measurement).
+// In the drawing it can stand about 7 mm off centre before a front corner touches in a turn. Check these on
+// the robot before the first turn between walls.
+constexpr int FRONT_STOP_MM=45; // driving forward, as in M5
+constexpr int TURN_START_MM=30; // side reading before a turn: 9 mm off centre
+constexpr int TURN_STOP_MM=20;  // side reading during a turn: it drops to about 32 mm by itself
+// Forward: the wheels stop on the cell centre, where a wall ahead is nearer than FRONT_STOP_MM and may be too
+// near to measure. So the wall only counts while it is nearer than the distance still to drive.
+inline End forwardClearance(int front,double toGo){
+  constexpr double SLACK_MM=5;
+  if(front<=0)return toGo>FRONT_STOP_MM?End::Sensor:End::Running;
+  return front<=FRONT_STOP_MM&&front+SLACK_MM<toGo?End::Obstacle:End::Running;
+}
+// Turning on the spot: the front sensor passes close to the walls by itself, so only the sides count.
+inline End turningClearance(const int (&ranges)[3],int limit=TURN_STOP_MM){
+  for(int i:{0,2})if(ranges[i]>0&&ranges[i]<=limit)return End::Obstacle;
   return End::Running;
+}
+inline bool goesForward(Move move){return move==Move::Forward||move==Move::Cell;}
+// Before a move starts, with its whole distance still to go.
+inline End startClearance(Move move,const int (&ranges)[3]){
+  return goesForward(move)?forwardClearance(ranges[1],180):turningClearance(ranges,TURN_START_MM);
 }
 inline bool mayStart(bool ready,bool session,bool armed,bool idle,uint32_t id,uint32_t previous,
                      uint32_t armAge,uint32_t heartAge){

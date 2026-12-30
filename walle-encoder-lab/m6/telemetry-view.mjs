@@ -1,7 +1,7 @@
 // Visual diagnostics subscribe only to the existing board/view events.
 // This module has no access to transport, movement controls or evidence storage.
 import {TelemetryHistory,diagnosticStats,exampleRows,diagnosticCSV} from './telemetry-state.mjs?v=2';
-import {createDiagnosticFile,openDiagnosticFile,compareDiagnostics} from './diagnostic-archive.mjs?v=1';
+import {createDiagnosticFile,openDiagnosticFile,compareDiagnostics} from './diagnostic-archive.mjs?v=2';
 import {CHARTS,drawChart} from './telemetry-chart.mjs?v=2';
 const $=id=>document.getElementById(id);
 const fmt=(n,d=1)=>Number.isFinite(n)?Number(n.toFixed(d)).toString():'—';

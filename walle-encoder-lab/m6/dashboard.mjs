@@ -1,5 +1,5 @@
-import { buildReport, reportHistory, reportMarkdown } from './report-state.mjs?v=2';
-import { KEY, readPhysicalRecords, statusTone, rawSummary, downloadPhysical } from './physical.mjs?v=3';
+import { buildReport, reportHistory, reportMarkdown } from './report-state.mjs?v=3';
+import { KEY, readPhysicalRecords, statusTone, rawSummary, downloadPhysical } from './physical.mjs?v=4';
 
 const tabs = [
     ['overview', 'Overview & Setup', 'Setup'],
@@ -418,6 +418,8 @@ function mount() {
 
     $('open-simulator').addEventListener('click', () => openPanel('basic-moves'));
     $('open-physical').addEventListener('click', () => openPanel('m6-physical'));
+    // Off in the page itself, so a press before this point is not lost.
+    $('open-simulator').disabled = $('open-physical').disabled = false;
 
     $('report-print').addEventListener('click', () => {
 

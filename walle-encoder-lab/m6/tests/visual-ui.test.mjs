@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {motionPlan} from '../motion-transport.mjs';
-import {rehearse,sampleRehearsal} from '../acceptance.mjs?v=6';
+import {rehearse,sampleRehearsal} from '../acceptance.mjs?v=7';
 
 test('visual controls mount, play and reset in a DOM fixture without any transport',async()=>{
     const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');

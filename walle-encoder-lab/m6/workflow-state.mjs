@@ -1,6 +1,6 @@
 // Presentation-only workflow derived from the existing controller and guide.
 // It never authorizes movement, changes configuration or records evidence.
-import {GUIDES} from './guided-tests.mjs?v=3';
+import {GUIDES} from './guided-tests.mjs?v=4';
 const labels={C:'Forward 182 mm',R:'Right 90°',U:'Turn around 180°'};
 const icons={C:'↑',R:'↱',U:'↻'};
 export const MEASURE=Object.freeze({
