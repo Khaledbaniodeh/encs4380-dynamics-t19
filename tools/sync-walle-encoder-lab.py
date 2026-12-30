@@ -17,7 +17,7 @@ expected = {
     if path.is_file() and not any(part.startswith(".") for part in path.relative_to(source).parts)
 }
 assignment = "https://khaledbaniodeh.github.io/encs4380-dynamics-t19/"
-for page in [Path("index.html"), Path("m4.html"), Path("m5/index.html")]:
+for page in map(Path, ["index.html", "m4.html", "m5/index.html", "m6/index.html", "m6/guide.html"]):
     expected[page] = (
         expected[page].decode()
         .replace("../css/my-system.css", "my-system.css")
