@@ -49,6 +49,8 @@ M4 remains at [Motor & Encoder Lab](walle-encoder-lab/m4.html). M5 has a separat
 
 **Update, 30 December 2026, M6 fixes:** turns beside a wall are no longer refused, a refused move keeps the USB connection and says why, and the heading error of one move is taken off the next one. The Motion v4 sketch changed, so it has to be flashed again. Checked with host tests and a pretend board, not on the robot. See [the M6 fixes](walle-encoder-lab/README.md#m6-fixes-30-december-2026).
 
+**Update, 30 December 2026, M7:** the [4×4 Maze Lab](walle-encoder-lab/m7/) replays a run of the robot in 3D or on a 2D map, from a saved log or live over USB. It works out the wall limits, compares the robot's map with the real maze and prepares a report. The page only listens, so nothing has to be flashed. Its log reading comes from Khaled's Maze Analyzer, copied with his permission. The example run is made up, and the page has not been tried with the real robot. See [the M7 lab](walle-encoder-lab/README.md#m7-44-maze-lab-30-december-2026).
+
 ![WALL.E Control Lab entrance](walle-encoder-lab/docs/control-lab-3d.png)
 
 [Open My System](https://khaledbaniodeh.github.io/encs4380-dynamics-t19/my-system.html).

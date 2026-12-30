@@ -2,6 +2,27 @@
 
 ENCS4380 Dynamics Lab and Micromouse T19 bench instrumentation. The [Dynamics assignment](https://github.com/Khaledbaniodeh/encs4380-dynamics-t19) is the canonical source. The robotics repository carries a locally usable copy under `tools/walle-encoder-lab/`. The Arduino UNO lab uses its original firmware, count convention, and serial protocol.
 
+## M7 4×4 Maze Lab, 30 December 2026
+
+The [M7 page](m7/) replays a run of the robot in 3D and prepares what M7 asks for. It opens from the Control Lab entrance. It only listens: it never sends anything to the robot. Nothing needs to be flashed again, and M4, M5 and M6 are unchanged.
+
+![M7 replay with the moving camera, made-up example run](docs/m7-3d.png)
+
+- **Wall limits.** Record 20 readings of each sensor with a wall and 20 without. The page gives the limit between them, or says that the readings cross.
+- **Maze & replay.** Follow the robot live over USB, or open a saved Serial Monitor text. A moving camera, a view that follows WALL.E, and a 2D map show the same run, with sensor distances, motor speeds and a graph over time.
+- **Open a maze.** Load a maze text file as in M1. A simple test driver drives it. It is not the team's solver.
+- **Explore and race, real maze, wrong readings.** Seconds and moves of each part, the robot's map against the real maze, and every wall reading that was wrong.
+- **Report & export.** A printable report, the log, the map as SVG or PNG, and the readings as CSV.
+- **Half turns** are drawn to the right, the way the robot makes them, and the sensor light has the real 27° angle and stops at walls and posts.
+
+![M7 2D map of the same moment](docs/m7-2d.png)
+
+The log reading and the checks come from Khaled's [WALL·E T19 Maze Analyzer](https://github.com/Khaledbaniodeh/walle-t19-maze-analyzer), copied with his permission. The analyzer itself is unchanged.
+
+**How real is the motion?** The stops are real for any log of the robot: cell, direction, distance and wall readings. Between two stops the page draws the way itself and says so, unless the robot also sends `HAL live` lines while it drives. The team's robot code does not send them yet. The format is in the [M7 guide](m7/README.md#how-real-is-the-motion).
+
+**Status:** 103 M7 Node tests pass, and the page was checked in a browser with a pretend ESP32, at desktop and phone sizes. It has not been tried with the real robot. The example run and both pictures are made up and are not M7 evidence.
+
 ## M6 Turning & Basic Moves Lab, 30 December 2026
 
 The [M6 page](m6/) is available from the Control Lab entrance. The opening illustration focuses on both wheel drives; the page follows the existing M4/M5 navigation, typography and readings-panel layout.
@@ -105,7 +126,7 @@ The entrance and the M5 page were redesigned in the dark Dynamics Lab theme. M4,
 **Entrance** ([index.html](index.html))
 
 - (Replaced by the 3D robot on 27 December.) The maze played a recorded simulation of an Explore, Return and Race run on the team's 8x8 maze. The page only played moves back; it contains no solver.
-- Each milestone has a moving drawing you can use. M4: drag the wheel and watch A, B and the ticks. M5: compare an unsteered and a steered run, or press Push. M6: eight right turns, with a dial that shows the 5 degree limit. M7: a 4x4 maze. M6 opens its dedicated Turning & Basic Moves Lab; M7 remains a drawing only.
+- Each milestone has a moving drawing you can use. M4: drag the wheel and watch A, B and the ticks. M5: compare an unsteered and a steered run, or press Push. M6: eight right turns, with a dial that shows the 5 degree limit. M7: a 4x4 maze. M6 and M7 open their own labs.
 - The **Open WALL.E encoder lab** button on the Dynamics Lab homepage opens this page with the same encoder entrance as the Arduino motor lab. Escape cancels it.
 - Pause drawings stops all motion. Devices set to reduced motion start paused.
 
