@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M7 report | WALL.E, Team T19</title>
+<!-- head:start --><link rel="icon" href="../robot/icon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><link rel="stylesheet" href="../m5/report.css?v=10"><link rel="stylesheet" href="report.css?v=3"><!-- head:end --></head><body>
+<div class="tools"><a href="./#report">Back to the lab</a><label>Run <select id="runs"></select></label><button id="print">Print or save as PDF</button></div>
+<div class="side screen"><h2>Before you submit</h2><ul id="todo"></ul></div>
+<main class="sheet"><header><div><h1>M7 Maze solving</h1><p>WALL.E, Team T19. ENCS4380 Interfacing Techniques.</p></div><dl><div><dt>Date</dt><dd id="date"></dd></div><div><dt>Git tag</dt><dd contenteditable="plaintext-only" data-keep="tag" data-hint="M7"></dd></div><div><dt>Trello list</dt><dd contenteditable="plaintext-only" data-keep="trello" data-hint="Paste the link"></dd></div><div><dt>Members</dt><dd contenteditable="plaintext-only" data-keep="members" data-hint="Names"></dd></div></dl></header>
+<div id="body"></div>
+<section id="notes"><h2>Team notes</h2><div contenteditable="plaintext-only" data-keep="notes" data-hint="Anything the log does not show: battery, which maze, what you changed between runs."></div></section>
+<footer>Moves, turns, wall readings and maps come from the robot's log. Seconds are written by the lab page when each line arrives over USB. The real maze and the photo were added by the team.</footer></main>
+<script type="module">
+import {parseMaze} from './analyzer.mjs?v=5';import {readLog} from './log.mjs?v=5';import {sheet,missing} from './report.mjs?v=5';import {openStore} from './store.mjs?v=5';import {example} from './example.mjs?v=5';import {esc} from './map2d.mjs?v=5';
+const $=i=>document.getElementById(i),load=(k,f)=>{try{return JSON.parse(localStorage.getItem('walle-m7-v1-'+k))??f;}catch{return f;}},keep=load('report',{}),runs=[{id:'example',...example()},...(await (await openStore()).all()).filter(r=>r?.text)];let id=load('last','example');if(!runs.some(r=>r.id===id))id='example';
+const save=()=>{try{localStorage.setItem('walle-m7-v1-report',JSON.stringify(keep));}catch{}};
+function draw(){const r=runs.find(x=>x.id===id),log=readLog(r.text);let ref=null;try{if(r.maze)ref=parseMaze(r.maze);}catch{}const d={name:r.name,log,ref,maze:r.maze,photo:r.photo,rows:load('walls',[]),answers:load('answers',{})};$('body').innerHTML=sheet(d);
+ const todo=missing(d).map(m=>'<li><a href="./#'+m.at+'">'+esc(m.text)+'</a></li>');for(const [k,t] of [['trello','Add the Trello list link.'],['members','Add the member names.']])if(!keep[k])todo.push('<li>'+t+'</li>');$('todo').innerHTML=todo.join('')||'<li>Nothing missing. Print it.</li>';}
+$('runs').innerHTML=runs.map(r=>'<option value="'+r.id+'" '+(r.id===id?'selected':'')+'>'+esc(r.name)+'</option>').join('');$('runs').onchange=()=>{id=runs.find(r=>String(r.id)===$('runs').value).id;draw();};
+$('date').textContent=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});for(const el of document.querySelectorAll('[data-keep]')){if(!el.isContentEditable)el.contentEditable='true';el.textContent=keep[el.dataset.keep]||'';el.oninput=()=>{keep[el.dataset.keep]=el.innerText.trim();save();};el.onblur=draw;}
+$('print').onclick=()=>print();addEventListener('storage',draw);draw();
+</script></body></html>

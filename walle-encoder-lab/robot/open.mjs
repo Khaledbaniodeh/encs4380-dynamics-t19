@@ -8,6 +8,8 @@ const PARTS={
  m5:{unit:'eyeF',wide:53,least:88,cam:{yaw:27,pitch:11,at:[0,38,-83]},from:[0,38.8,-82.2],name:'VL53L1X distance sensor',more:'One window sends the light, the other catches it'},
  // M6 shows both assembled drive units. The original CAD is illustrative, not a measured track width.
  m6:{unit:'drivePair',wide:136,least:170,cam:{yaw:8,pitch:48,at:[0,17,19.5]},from:[0,17,19.5],name:'Differential drive &amp; turning',more:'Equal and opposite wheel travel turns WALL.E in place'},
+ // M7 is about what the robot decides, so it opens from the ESP32.
+ m7:{unit:'brain',wide:112,least:150,cam:{yaw:158,pitch:46,at:[12,144,10]},from:[12,147,10],name:'ESP32 DevKit V1',more:'Keeps the map and chooses every move'},
 };
 const between=(a,b,k)=>({yaw:mix(a.yaw,b.yaw,k),pitch:mix(a.pitch,b.pitch,k),dist:Math.exp(mix(Math.log(a.dist),Math.log(b.dist),k)),at:a.at.map((v,i)=>mix(v,b.at[i],k))});
 export function entrance(robot,doc=document){
