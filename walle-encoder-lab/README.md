@@ -14,6 +14,19 @@ The [M6 page](m6/) is available from the Control Lab entrance. The opening illus
 
 **Status:** M6 software is prepared for team review and physical commissioning. It includes read-only v1 and Motion v4 ESP32 sketches; live encoder/ToF telemetry; manual and powered ten-turn measurement; correction for measured angular deviation and ruler-width comparison; a reviewed calibration profile; interactive 2D/3D models; explicitly armed basic moves; measured-reference wall alignment; guided hardware sequences; live graphs, trace JSON reopening and comparison; a manually confirmed physical log; and PDF/CSV/JSON/Markdown reports. The contributor supplied Arduino Verify screenshots for v1, motion v2/v3/v4 and the separate HAL sketch. The M6 browser and host-controller tests pass in preparation; actual robot calibration, commissioning, tuning and independent measurements are pending. No direct rear-wall sensor is installed; review the pre-turn reference method and independently measure re-centering. M4/M5 lab logic, wiring and firmware are unchanged. See [technical guide](m6/README.md), [hardware handoff](m6/HANDOFF.md) and [release review](m6/REVIEW.md).
 
+### M6 fixes, 30 December 2026
+
+**Flash the [Motion v4 sketch](m6/firmware/walle_m6_motion/) again.** The first and third fix below are inside it. The page cannot tell the old v4 sketch from the new one, because the serial protocol is the same. The read-only v1 sketch, the wiring and the M4 and M5 labs are unchanged.
+
+- **Turns beside a wall.** The sketch refused every turn with a wall within 45 mm of any sensor, but a centred WALL.E reads about 39 mm to each side. Turns now look at the two sides only: 30 mm before the turn, 20 mm during it. Forward moves keep 45 mm, except where a wall ahead is expected at the end of the cell.
+- **Refused moves.** The page used to disconnect and hide the reason. It now stays connected and names the reading and its limit, and a guided test stays on the same step.
+- **Rolling on after a move.** The heading error left by one move is taken off the next. In a simple model with 0.5 mm of rolling per wheel, eight right turns end about 1° off instead of 7°. This has not been measured on the robot.
+- **Page.** Simulation and Physical log wait until the page is ready, the checklist fits a phone, an attempt saved by mistake can be removed after a confirmation, and Basic Moves says when a track width is not accepted.
+
+**Before the first turn between walls:** compare the three readings in a dead-end cell with the limits, as described in the [Motion v4 README](m6/firmware/walle_m6_motion/README.md). The limits come from the M5 side readings and the team drawing. The front reading at a cell centre has not been measured.
+
+**Status:** 114 M6 Node tests, the C++ controller tests and the ESP32 compile pass. The page was tested with a pretend board. Nothing has been tried on the real robot yet.
+
 ## M5 3D view and fixes, 27 December 2026
 
 The [M5 page](m5/) draws WALL.E in 3D inside its corridor, moved by the readings of the run. The sketches, the wiring and the serial protocols are unchanged, so nothing needs to be flashed again.

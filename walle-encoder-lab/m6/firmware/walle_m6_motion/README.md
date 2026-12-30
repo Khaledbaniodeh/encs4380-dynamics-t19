@@ -46,6 +46,15 @@ wheel at its target. There is no automatic reversal after overshoot.
 This is a bounded commissioning controller; its gains and stop/coast
 behavior have not been tuned or measured on WALL.E.
 
+The wheels roll on after the motors are cut, so each move ends slightly past
+its heading, and eight turns add that up. `HeadingCarry` compares the counts
+300 ms after a completed move with that move's targets and takes the heading
+part off the next move, so one move can differ from the listed targets by a
+few counts. It is used once. It is dropped after STOP, a fault or a new
+handshake, when the wheels were rolled by hand in between (more than 10
+counts), and for the ten-spin and wall alignment moves. It uses the encoders
+only: wheel slip and a wrong track width are not corrected.
+
 ## Powered ten-spin and wall alignment
 
 S uses a nominal 10-revolution clockwise encoder cap (10*pi*b on the left
@@ -96,11 +105,30 @@ Completion is a board diagnostic only, not physical acceptance. See
   overshoot, no progress for 650 ms, bad frames and PWM failure stop drive.
   A delayed heartbeat cannot revive an expired run. STOP removes drive;
   software cutoff does not guarantee physical braking or stopping distance.
-- Both forward commands (F and C) require a fresh valid front range and stops for a front
-  obstacle at <=45 mm. Turns stop upon a detected nearby sensor range;
-  unknown/invalid ranges do not establish wall clearance. Sensor threshold
-  is inherited from the M5 default and is not an obstacle-avoidance
-  guarantee. Never use this as proof of the dead-end acceptance result.
+- Wall limits (constants in `motion.h`):
+
+  | When | Sensors | Limit |
+  | --- | --- | --- |
+  | Before F or C | front | 45 mm, and a valid reading is required |
+  | During F or C | front | 45 mm, only while the wall is nearer than the distance still to drive (5 mm slack) |
+  | Before a turn | left, right | 30 mm |
+  | During a turn | left, right | 20 mm |
+
+  A centred WALL.E reads about 39 mm to each side wall (M5 calibration), so one
+  45 mm limit for every sensor refused each turn between walls. The front sensor
+  is not used for turns: at the centre of a cell it stands close to a wall ahead.
+  In the last 45 mm of F or C a wall ahead is expected at the end of the cell, so
+  the encoder target ends the move there, also without a valid front reading.
+  In the team drawing the robot can stand about 7 mm off centre before a front
+  corner touches during a turn. Unknown side ranges do not establish wall
+  clearance. This is a guard, not obstacle avoidance, and never proof of the
+  dead-end acceptance result.
+
+  Check it on the robot before the first turn between walls: put the wheel axle
+  on the centre of a dead-end cell, note the three readings, then turn the robot
+  by hand once around and note the smallest side reading. The first must be above
+  30 mm and the second above 20 mm. If not, change the constants and
+  `LIMITS` in `motion-transport.mjs` together.
 - Final raw counts are sampled after a 300 ms passive settling interval;
   later coasting can occur. Encoder-target completion is not a pass of
   a physical acceptance criterion. No physical evidence is generated
@@ -131,7 +159,7 @@ node --test walle-encoder-lab/m6/tests/*.test.mjs
 ```
 
 The Github Actions M6 job compiles both sketches and runs the host tests.
-The controller passed its host C++ assertions, and 107 M6 JS tests passed
+The controller passed its host C++ assertions, and 114 M6 JS tests passed
 in the preparation environment including synthetic v4 serial tests and ideal-wall geometry assertions. Actual
 physical commissioning, tuning and validation remain pending.
 

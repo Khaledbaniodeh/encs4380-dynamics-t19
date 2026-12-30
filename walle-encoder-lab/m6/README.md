@@ -226,6 +226,16 @@ tab disconnects the motion session. The firmware timer provides an independent
 heartbeat/loop/timeout cutoff. Software STOP is not a physical cutoff or
 braking guarantee.
 
+The board can refuse a move before it starts, for example when a wall is too
+close. The robot has not moved then, so the page keeps the connection, shows the
+reason with the reading and its limit, and a guided sequence keeps its place:
+correct the position, confirm and arm again. The limits are listed in the
+[Motion v4 README](firmware/walle_m6_motion/README.md).
+
+The heading error left by the wheels rolling on after one move is taken off the
+next one, so it does not add up over eight turns or the 2×2 loop. This uses the
+encoders only and has not been measured on WALL.E yet.
+
 The final left/right travel, distance and heading are encoder estimates
 from the terminal frame, not independently measured physical error.
 They never enter the physical evidence log automatically. Powered calibration
@@ -427,6 +437,8 @@ completion, evidence reference and optional operator, date, configuration
 and notes. Review the draft and manually confirm that the attempt was real
 before saving. Incomplete or uncertain attempts do not pass. Evidence links
 are references only, not uploaded or independently checked by this website.
+An attempt saved by mistake can be removed under **View details** after a
+confirmation; keep real failed attempts, they belong in the record.
 
 Records are browser-local. Export the physical CSV for raw readings and
 the JSON backup for restoration or sharing; import backups through the
@@ -458,7 +470,7 @@ node --test walle-encoder-lab/m6/tests/*.test.mjs
 node --test walle-encoder-lab/m5/tests/pages.test.mjs
 ```
 
-The assembled M6 source passed 107 automated Node.js tests, including
+The assembled M6 source passed 114 automated Node.js tests, including
 static module preload and entrance link checks. The M6 website was reviewed
 on the contributor's laptop using local
 simulation and desktop screenshots/recordings. Physical measurements,
@@ -481,7 +493,8 @@ DOIT ESP32 DEVKIT V1 board selection and "Done compiling".
 | Motion v2 Arduino Verify | 1,008,779 bytes flash, 51,192 bytes static RAM (earlier contributor screenshot) |
 | Motion v3 Arduino Verify | 1,008,819 / 1,310,720 bytes flash (76%); 51,192 bytes static RAM (15%), 276,488 bytes free |
 | Motion v4 Arduino Verify | Team-reported successful compilation (DOIT ESP32 DEVKIT V1; 1,022,919 bytes flash reported in Arduino IDE). Physical commissioning remains pending. |
-| M6 Node.js tests | 107/107 passed in preparation environment, including mocked serial and UI tests |
+| Motion v4 with the 30 December fixes, arduino-cli compile (ESP32 core 4.0.0) | 1,023,451 / 1,310,720 bytes flash (78%); 51,576 bytes static RAM (15%) |
+| M6 Node.js tests | 114/114 passed in preparation environment, including mocked serial and UI tests |
 | M4/M5 page regression tests (reconstructed with GitHub main and existing M6 entrance patch) | 7/7 passed |
 | C++ controller and alignment ideal-geometry host assertions | Passed in preparation environment |
 | Separate micromouse-robotics HAL | Host assertions passed; contributor Arduino Verify screenshot reported 988,531 flash bytes and 54,928 static RAM bytes. Physical configuration and commissioning remain pending. |
